@@ -53,15 +53,18 @@ export default function HeroSection() {
             </span>
           </div>
 
-          {/* Main Heading */}
-          <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold mb-6 leading-tight">
-            <span className="block mb-2">Literalmente,</span>
-            <span className="block">
-              hacemos{' '}
-              <span className="text-neon-pink text-neon-glow">DEEE</span>
-              <span className="text-neon-cyan text-neon-glow"> TODO</span>
+          {/* Logo neón hueco - estilo cartel DEEE TODO */}
+          <h1 className="font-black tracking-tight leading-none mb-5 animate-neon-flicker select-none">
+            <span className="block text-6xl sm:text-7xl md:text-8xl lg:text-9xl">
+              <span className="neon-outline neon-outline-lg neon-pink-tube">DEEE</span>
+              <span className="neon-outline neon-outline-lg neon-cyan-tube"> TODO</span>
             </span>
           </h1>
+
+          {/* Eslogan del cartel */}
+          <p className="neon-tagline uppercase text-white/95 font-semibold tracking-[0.18em] text-sm sm:text-lg md:text-2xl mb-8">
+            Imprime, enviá crea y sorprende
+          </p>
 
           {/* Subtitle con eslogan rotativo divertido */}
           <div className="text-xl md:text-2xl text-gray-300 mb-4 max-w-3xl mx-auto">

@@ -52,10 +52,9 @@ export default function Header() {
           {/* Logo */}
           <Link href="/" className="flex items-center space-x-2 group">
             <div className="relative">
-              <div className="absolute inset-0 bg-neon-pink blur-xl opacity-50 group-hover:opacity-75 transition-opacity" />
-              <h1 className="relative text-2xl md:text-3xl font-bold">
-                <span className="text-neon-pink">DEEE</span>
-                <span className="text-neon-cyan"> TODO</span>
+              <h1 className="relative text-2xl md:text-3xl font-black tracking-tight">
+                <span className="neon-outline neon-outline-sm neon-pink-tube">DEEE</span>
+                <span className="neon-outline neon-outline-sm neon-cyan-tube"> TODO</span>
               </h1>
             </div>
           </Link>
