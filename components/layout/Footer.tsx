@@ -12,10 +12,13 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           {/* Brand Section */}
           <div>
-            <h2 className="text-2xl font-bold mb-4">
-              <span className="text-neon-pink">DEEE</span>
-              <span className="text-neon-cyan"> TODO</span>
+            <h2 className="text-3xl font-black tracking-tight mb-3">
+              <span className="neon-outline neon-outline-sm neon-pink-tube">DEEE</span>
+              <span className="neon-outline neon-outline-sm neon-cyan-tube"> TODO</span>
             </h2>
+            <p className="neon-tagline uppercase text-white/90 font-semibold tracking-[0.15em] text-xs mb-3">
+              Imprime, enviá crea y sorprende
+            </p>
             <p className="text-gray-400 mb-4">
               No somos una copistería más, somos tu fábrica de ideas.
             </p>
