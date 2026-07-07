@@ -44,10 +44,11 @@ export default function CustomizerPage() {
             {/* Mini badges de funciones */}
             <div className="flex flex-wrap items-center justify-center gap-3 mt-6">
               {[
-                { icon: '✏️', text: 'Añade texto' },
+                { icon: '✏️', text: 'Texto, formas y filtros' },
                 { icon: '🖼️', text: 'Sube imágenes' },
                 { icon: '🪄', text: 'Quita el fondo con IA' },
-                { icon: '🎨', text: 'Elige material y tamaño' },
+                { icon: '🧽', text: 'Quita el fondo manual' },
+                { icon: '📐', text: 'Formatos A0 a A10 y más' },
                 { icon: '📲', text: 'Envía por Email o WhatsApp' },
               ].map((badge, i) => (
                 <span

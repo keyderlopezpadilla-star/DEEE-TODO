@@ -1,11 +1,28 @@
 import { create } from 'zustand';
+import type {
+  ServiceType,
+  CopyFormatValue,
+  MaterialValue,
+  BindingValue,
+  ColorModeValue,
+  SidesValue,
+  OrientationValue,
+  PaperWeightValue,
+  FinishValue,
+} from '@/lib/data/copisteria';
 
 export interface OrderSettings {
-  size: 'A4' | 'A5' | 'A3' | 'custom';
+  serviceType: ServiceType;
+  size: CopyFormatValue;
   customWidth?: number;
   customHeight?: number;
-  material: 'estucado' | 'reciclado' | 'fotografico' | 'dtf' | 'vinilo';
-  binding: 'espiral' | 'encolado' | 'grapado' | 'sin_encuadernacion';
+  material: MaterialValue;
+  binding: BindingValue;
+  colorMode: ColorModeValue;
+  sides: SidesValue;
+  orientation: OrientationValue;
+  paperWeight: PaperWeightValue;
+  finish: FinishValue;
   copies: number;
   notes: string;
 }
@@ -50,9 +67,15 @@ export interface CustomizerState {
 }
 
 const defaultOrderSettings: OrderSettings = {
+  serviceType: 'fotocopias',
   size: 'A4',
-  material: 'estucado',
+  material: 'normal',
   binding: 'sin_encuadernacion',
+  colorMode: 'color',
+  sides: 'una_cara',
+  orientation: 'vertical',
+  paperWeight: 80,
+  finish: 'ninguno',
   copies: 1,
   notes: '',
 };
@@ -104,7 +127,7 @@ export const useCustomizerStore = create<CustomizerState>((set) => ({
     activeObjectType: null,
     isRemovingBg: false,
     bgRemovalProgress: 0,
-    orderSettings: defaultOrderSettings,
+    orderSettings: { ...defaultOrderSettings },
     sendMethod: 'email',
     isSubmitting: false,
     submitSuccess: false,

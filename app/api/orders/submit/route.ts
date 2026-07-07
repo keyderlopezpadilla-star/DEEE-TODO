@@ -13,9 +13,15 @@ const orderSchema = z.object({
   customerName: z.string().min(2, 'El nombre debe tener al menos 2 caracteres'),
   customerEmail: z.string().email('Email inválido'),
   customerPhone: z.string().optional(),
+  serviceType: z.string().optional(),
   size: z.string(),
+  colorMode: z.string().optional(),
+  sides: z.string().optional(),
+  orientation: z.string().optional(),
   material: z.string(),
+  paperWeight: z.string().optional(),
   binding: z.string(),
+  finish: z.string().optional(),
   copies: z.number().min(1),
   notes: z.string().optional(),
   designImage: z.string().optional(), // Base64 data URL
@@ -43,9 +49,15 @@ export async function POST(request: NextRequest) {
       customerName: formData.get('customerName') as string,
       customerEmail: formData.get('customerEmail') as string,
       customerPhone: formData.get('customerPhone') as string || '',
+      serviceType: formData.get('serviceType') as string || '',
       size: formData.get('size') as string,
+      colorMode: formData.get('colorMode') as string || '',
+      sides: formData.get('sides') as string || '',
+      orientation: formData.get('orientation') as string || '',
       material: formData.get('material') as string,
+      paperWeight: formData.get('paperWeight') as string || '',
       binding: formData.get('binding') as string,
+      finish: formData.get('finish') as string || '',
       copies: parseInt(formData.get('copies') as string) || 1,
       notes: formData.get('notes') as string || '',
       designImage: formData.get('designImage') as string || '',
@@ -65,9 +77,15 @@ export async function POST(request: NextRequest) {
       customerName: sanitizeString(validationResult.data.customerName),
       customerEmail: sanitizeEmail(validationResult.data.customerEmail),
       customerPhone: sanitizePhone(validationResult.data.customerPhone || ''),
+      serviceType: sanitizeString(validationResult.data.serviceType || ''),
       size: sanitizeString(validationResult.data.size),
+      colorMode: sanitizeString(validationResult.data.colorMode || ''),
+      sides: sanitizeString(validationResult.data.sides || ''),
+      orientation: sanitizeString(validationResult.data.orientation || ''),
       material: sanitizeString(validationResult.data.material),
+      paperWeight: sanitizeString(validationResult.data.paperWeight || ''),
       binding: sanitizeString(validationResult.data.binding),
+      finish: sanitizeString(validationResult.data.finish || ''),
       copies: validationResult.data.copies,
       notes: sanitizeString(validationResult.data.notes || ''),
       designImage: validationResult.data.designImage || '',
@@ -132,9 +150,14 @@ export async function POST(request: NextRequest) {
         
         <div style="background: rgba(255,0,122,0.1); border: 1px solid rgba(255,0,122,0.3); border-radius: 8px; padding: 16px; margin-bottom: 16px;">
           <h3 style="color: #ff007a; margin: 0 0 12px 0;">📋 Detalles del Pedido</h3>
-          <p style="margin: 4px 0;"><strong>📐 Tamaño:</strong> ${data.size}</p>
-          <p style="margin: 4px 0;"><strong>📄 Material:</strong> ${data.material}</p>
+          ${data.serviceType ? `<p style="margin: 4px 0;"><strong>🛠️ Servicio:</strong> ${data.serviceType}</p>` : ''}
+          <p style="margin: 4px 0;"><strong>📐 Formato:</strong> ${data.size}</p>
+          ${data.colorMode ? `<p style="margin: 4px 0;"><strong>🌈 Color:</strong> ${data.colorMode}</p>` : ''}
+          ${data.sides ? `<p style="margin: 4px 0;"><strong>📑 Caras:</strong> ${data.sides}</p>` : ''}
+          ${data.orientation ? `<p style="margin: 4px 0;"><strong>🔄 Orientación:</strong> ${data.orientation}</p>` : ''}
+          <p style="margin: 4px 0;"><strong>📄 Material:</strong> ${data.material}${data.paperWeight ? ` (${data.paperWeight})` : ''}</p>
           <p style="margin: 4px 0;"><strong>📖 Encuadernación:</strong> ${data.binding}</p>
+          ${data.finish ? `<p style="margin: 4px 0;"><strong>✨ Acabado:</strong> ${data.finish}</p>` : ''}
           <p style="margin: 4px 0;"><strong>🔢 Copias:</strong> ${data.copies}</p>
           ${data.notes ? `<p style="margin: 4px 0;"><strong>📝 Notas:</strong> ${data.notes}</p>` : ''}
         </div>
@@ -175,9 +198,12 @@ export async function POST(request: NextRequest) {
             <h2 style="color: #ff007a;">¡Gracias por tu pedido, ${data.customerName}!</h2>
             <p>Hemos recibido tu diseño personalizado con los siguientes detalles:</p>
             <ul>
-              <li><strong>Tamaño:</strong> ${data.size}</li>
-              <li><strong>Material:</strong> ${data.material}</li>
+              ${data.serviceType ? `<li><strong>Servicio:</strong> ${data.serviceType}</li>` : ''}
+              <li><strong>Formato:</strong> ${data.size}</li>
+              ${data.colorMode ? `<li><strong>Color:</strong> ${data.colorMode}</li>` : ''}
+              <li><strong>Material:</strong> ${data.material}${data.paperWeight ? ` (${data.paperWeight})` : ''}</li>
               <li><strong>Encuadernación:</strong> ${data.binding}</li>
+              ${data.finish ? `<li><strong>Acabado:</strong> ${data.finish}</li>` : ''}
               <li><strong>Copias:</strong> ${data.copies}</li>
             </ul>
             <p>Te contactaremos en breve con el presupuesto final y plazo de entrega.</p>

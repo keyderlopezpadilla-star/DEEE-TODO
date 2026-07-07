@@ -1,11 +1,21 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { Canvas as FabricCanvas, FabricText, FabricImage } from 'fabric';
+import {
+  Canvas as FabricCanvas,
+  FabricText,
+  FabricImage,
+  Rect,
+  Circle,
+  Triangle,
+  Line,
+  filters as fabricFilters,
+} from 'fabric';
 import {
   Type,
   ImagePlus,
   Palette,
+  Shapes,
   Trash2,
   RotateCcw,
   ZoomIn,
@@ -18,15 +28,25 @@ import {
   AlignCenter,
   AlignRight,
   Wand2,
+  Eraser,
   Copy as CopyIcon,
   BringToFront,
   SendToBack,
   Loader2,
   Sparkles,
+  FlipHorizontal2,
+  FlipVertical2,
+  Square,
+  Circle as CircleIcon,
+  Triangle as TriangleIcon,
+  Minus,
+  SlidersHorizontal,
+  Download,
 } from 'lucide-react';
 import { useCustomizerStore } from '@/lib/stores/customizerStore';
 import { removeImageBackground } from '@/lib/utils/backgroundRemoval';
 import { cn } from '@/lib/utils/cn';
+import ManualBackgroundRemover from './ManualBackgroundRemover';
 
 const FONTS = [
   'Arial',
@@ -53,7 +73,26 @@ const BG_PRESETS = [
   { label: 'Negro', value: '#0b0c10' },
   { label: 'Crema', value: '#faf3e0' },
   { label: 'Kraft', value: '#c9a66b' },
+  { label: 'Transparente', value: 'transparent' },
 ];
+
+type ImageFilters = {
+  grayscale: boolean;
+  invert: boolean;
+  sepia: boolean;
+  brightness: number; // -1..1
+  contrast: number; // -1..1
+  saturation: number; // -1..1
+};
+
+const DEFAULT_FILTERS: ImageFilters = {
+  grayscale: false,
+  invert: false,
+  sepia: false,
+  brightness: 0,
+  contrast: 0,
+  saturation: 0,
+};
 
 export default function CanvasEditor() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -76,7 +115,7 @@ export default function CanvasEditor() {
     setBgRemovalProgress,
   } = useCustomizerStore();
 
-  const [activeTab, setActiveTab] = useState<'text' | 'image' | 'background'>('text');
+  const [activeTab, setActiveTab] = useState<'text' | 'image' | 'shapes' | 'background'>('text');
   const [textOptions, setTextOptions] = useState({
     text: '',
     font: 'Arial',
@@ -87,8 +126,18 @@ export default function CanvasEditor() {
     underline: false,
     align: 'left' as 'left' | 'center' | 'right',
   });
+  const [shapeColor, setShapeColor] = useState('#ff007a');
   const [canvasReady, setCanvasReady] = useState(false);
   const [bgError, setBgError] = useState<string | null>(null);
+
+  // Propiedades del objeto seleccionado (para sliders de opacidad/rotación)
+  const [objOpacity, setObjOpacity] = useState(100);
+  const [objAngle, setObjAngle] = useState(0);
+  const [imgFilters, setImgFilters] = useState<ImageFilters>(DEFAULT_FILTERS);
+  const [showFilters, setShowFilters] = useState(false);
+
+  // Quitar fondo manual
+  const [manualBgSrc, setManualBgSrc] = useState<string | null>(null);
 
   // Exportación con debounce
   const scheduleExport = useCallback(() => {
@@ -113,6 +162,10 @@ export default function CanvasEditor() {
       setActiveObject(null);
       return;
     }
+    // Sincronizar sliders con el objeto seleccionado
+    setObjOpacity(Math.round((obj.opacity ?? 1) * 100));
+    setObjAngle(Math.round(obj.angle ?? 0));
+
     if (obj.type === 'text' || obj.type === 'i-text' || obj.type === 'textbox') {
       setActiveObject('text');
     } else if (obj.type === 'image') {
@@ -153,12 +206,18 @@ export default function CanvasEditor() {
     setCanvasReady(true);
 
     const handleChange = () => scheduleExport();
-    canvas.on('object:modified', handleChange);
+    canvas.on('object:modified', () => {
+      refreshActiveObject();
+      handleChange();
+    });
     canvas.on('object:added', handleChange);
     canvas.on('object:removed', handleChange);
     canvas.on('selection:created', refreshActiveObject);
     canvas.on('selection:updated', refreshActiveObject);
-    canvas.on('selection:cleared', () => setActiveObject(null));
+    canvas.on('selection:cleared', () => {
+      setActiveObject(null);
+      setShowFilters(false);
+    });
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Delete' || e.key === 'Backspace') {
@@ -182,7 +241,7 @@ export default function CanvasEditor() {
 
   useEffect(() => {
     if (fabricRef.current) {
-      fabricRef.current.backgroundColor = backgroundColor;
+      fabricRef.current.backgroundColor = backgroundColor === 'transparent' ? '' : backgroundColor;
       fabricRef.current.renderAll();
       scheduleExport();
     }
@@ -208,6 +267,35 @@ export default function CanvasEditor() {
     fabricRef.current.setActiveObject(text);
     fabricRef.current.renderAll();
     setTextOptions((prev) => ({ ...prev, text: '' }));
+  };
+
+  // ===== Formas =====
+  const addShape = (kind: 'rect' | 'circle' | 'triangle' | 'line') => {
+    const canvas = fabricRef.current;
+    if (!canvas) return;
+    const cx = (canvas.width || 400) / 2;
+    const cy = (canvas.height || 400) / 2;
+    let obj;
+    switch (kind) {
+      case 'rect':
+        obj = new Rect({ left: cx - 60, top: cy - 40, width: 120, height: 80, fill: shapeColor, rx: 4, ry: 4 });
+        break;
+      case 'circle':
+        obj = new Circle({ left: cx - 50, top: cy - 50, radius: 50, fill: shapeColor });
+        break;
+      case 'triangle':
+        obj = new Triangle({ left: cx - 55, top: cy - 50, width: 110, height: 100, fill: shapeColor });
+        break;
+      case 'line':
+        obj = new Line([cx - 80, cy, cx + 80, cy], { stroke: shapeColor, strokeWidth: 6, strokeLineCap: 'round' });
+        break;
+    }
+    if (obj) {
+      canvas.add(obj);
+      canvas.setActiveObject(obj);
+      canvas.renderAll();
+      refreshActiveObject();
+    }
   };
 
   const placeImageOnCanvas = (dataUrl: string) => {
@@ -308,6 +396,97 @@ export default function CanvasEditor() {
     }
   };
 
+  // ===== Quitar fondo manual (abre el editor) =====
+  const openManualBackground = () => {
+    const canvas = fabricRef.current;
+    if (!canvas) return;
+    const active = canvas.getActiveObject();
+    if (!active || active.type !== 'image') {
+      setBgError('Selecciona primero una imagen en el lienzo.');
+      return;
+    }
+    setBgError(null);
+    const element = (active as FabricImage).getElement() as HTMLImageElement;
+    setManualBgSrc(element.src);
+  };
+
+  const applyManualBackground = (dataUrl: string) => {
+    const canvas = fabricRef.current;
+    if (!canvas) {
+      setManualBgSrc(null);
+      return;
+    }
+    const active = canvas.getActiveObject();
+    if (active && active.type === 'image') {
+      const imageObj = active as FabricImage;
+      const newImg = new Image();
+      newImg.onload = () => {
+        imageObj.setElement(newImg);
+        imageObj.dirty = true;
+        canvas.renderAll();
+        scheduleExport();
+      };
+      newImg.src = dataUrl;
+    }
+    setManualBgSrc(null);
+  };
+
+  // ===== Opacidad / Rotación / Voltear =====
+  const applyOpacity = (value: number) => {
+    setObjOpacity(value);
+    const canvas = fabricRef.current;
+    const active = canvas?.getActiveObject();
+    if (canvas && active) {
+      active.set('opacity', value / 100);
+      canvas.renderAll();
+      scheduleExport();
+    }
+  };
+
+  const applyAngle = (value: number) => {
+    setObjAngle(value);
+    const canvas = fabricRef.current;
+    const active = canvas?.getActiveObject();
+    if (canvas && active) {
+      active.rotate(value);
+      canvas.renderAll();
+      scheduleExport();
+    }
+  };
+
+  const flip = (axis: 'x' | 'y') => {
+    const canvas = fabricRef.current;
+    const active = canvas?.getActiveObject();
+    if (canvas && active) {
+      if (axis === 'x') active.set('flipX', !active.flipX);
+      else active.set('flipY', !active.flipY);
+      canvas.renderAll();
+      scheduleExport();
+    }
+  };
+
+  // ===== Filtros de imagen =====
+  const applyImageFilters = (next: ImageFilters) => {
+    setImgFilters(next);
+    const canvas = fabricRef.current;
+    const active = canvas?.getActiveObject();
+    if (!canvas || !active || active.type !== 'image') return;
+    const img = active as FabricImage;
+
+    const list = [];
+    if (next.grayscale) list.push(new fabricFilters.Grayscale());
+    if (next.invert) list.push(new fabricFilters.Invert());
+    if (next.sepia) list.push(new fabricFilters.Sepia());
+    if (next.brightness !== 0) list.push(new fabricFilters.Brightness({ brightness: next.brightness }));
+    if (next.contrast !== 0) list.push(new fabricFilters.Contrast({ contrast: next.contrast }));
+    if (next.saturation !== 0) list.push(new fabricFilters.Saturation({ saturation: next.saturation }));
+
+    img.filters = list;
+    img.applyFilters();
+    canvas.renderAll();
+    scheduleExport();
+  };
+
   const duplicateSelected = async () => {
     const canvas = fabricRef.current;
     if (!canvas) return;
@@ -344,10 +523,20 @@ export default function CanvasEditor() {
     if (!fabricRef.current) return;
     if (!confirm('¿Limpiar todo el lienzo? Esta acción no se puede deshacer.')) return;
     fabricRef.current.clear();
-    fabricRef.current.backgroundColor = backgroundColor;
+    fabricRef.current.backgroundColor = backgroundColor === 'transparent' ? '' : backgroundColor;
     fabricRef.current.renderAll();
     setActiveObject(null);
     scheduleExport();
+  };
+
+  const downloadPng = () => {
+    const canvas = fabricRef.current;
+    if (!canvas) return;
+    const dataUrl = canvas.toDataURL({ format: 'png', quality: 1, multiplier: 2 });
+    const link = document.createElement('a');
+    link.download = `DEEE-TODO-diseno-${Date.now()}.png`;
+    link.href = dataUrl;
+    link.click();
   };
 
   const zoomIn = () => {
@@ -379,6 +568,12 @@ export default function CanvasEditor() {
           <ImagePlus size={16} /> Imagen
         </button>
         <button
+          onClick={() => setActiveTab('shapes')}
+          className={cn('flex items-center gap-1.5 px-3 py-2 rounded-md text-sm font-medium transition-all', activeTab === 'shapes' ? 'bg-neon-cyan text-dark' : 'hover:bg-dark-lighter text-gray-400')}
+        >
+          <Shapes size={16} /> Formas
+        </button>
+        <button
           onClick={() => setActiveTab('background')}
           className={cn('flex items-center gap-1.5 px-3 py-2 rounded-md text-sm font-medium transition-all', activeTab === 'background' ? 'bg-neon-cyan text-dark' : 'hover:bg-dark-lighter text-gray-400')}
         >
@@ -393,6 +588,9 @@ export default function CanvasEditor() {
         <button onClick={zoomOut} className="p-2 rounded-md hover:bg-dark-lighter text-gray-400 hover:text-neon-cyan transition-all" title="Alejar">
           <ZoomOut size={18} />
         </button>
+        <button onClick={downloadPng} className="p-2 rounded-md hover:bg-dark-lighter text-gray-400 hover:text-neon-cyan transition-all" title="Descargar PNG">
+          <Download size={18} />
+        </button>
         <button onClick={deleteSelected} className="p-2 rounded-md hover:bg-dark-lighter text-gray-400 hover:text-red-400 transition-all" title="Eliminar seleccionado (Supr)">
           <Trash2 size={18} />
         </button>
@@ -403,33 +601,131 @@ export default function CanvasEditor() {
 
       {/* Panel contextual del objeto seleccionado */}
       {hasActiveObject && (
-        <div className="glass rounded-lg p-3 flex items-center gap-2 flex-wrap animate-pop-in border border-neon-cyan/30">
-          <span className="text-xs font-medium text-neon-cyan flex items-center gap-1.5">
-            <Move size={14} />
-            {activeObjectType === 'image' ? 'Imagen seleccionada' : activeObjectType === 'text' ? 'Texto seleccionado' : 'Elemento seleccionado'}
-          </span>
-          <div className="w-px h-6 bg-dark-accent mx-1" />
+        <div className="glass rounded-lg p-3 space-y-3 animate-pop-in border border-neon-cyan/30">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-medium text-neon-cyan flex items-center gap-1.5">
+              <Move size={14} />
+              {activeObjectType === 'image' ? 'Imagen seleccionada' : activeObjectType === 'text' ? 'Texto seleccionado' : 'Elemento seleccionado'}
+            </span>
+            <div className="w-px h-6 bg-dark-accent mx-1" />
 
-          {activeObjectType === 'image' && (
-            <button
-              onClick={handleRemoveBackground}
-              disabled={isRemovingBg}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-neon-purple/20 border border-neon-purple/50 text-neon-purple hover:bg-neon-purple/30 text-xs font-semibold transition-all disabled:opacity-50 disabled:cursor-wait"
-            >
-              {isRemovingBg ? <Loader2 size={14} className="animate-spin" /> : <Wand2 size={14} />}
-              {isRemovingBg ? `Quitando fondo... ${bgRemovalProgress}%` : 'Quitar fondo (IA)'}
+            {activeObjectType === 'image' && (
+              <>
+                <button
+                  onClick={handleRemoveBackground}
+                  disabled={isRemovingBg}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-neon-purple/20 border border-neon-purple/50 text-neon-purple hover:bg-neon-purple/30 text-xs font-semibold transition-all disabled:opacity-50 disabled:cursor-wait"
+                >
+                  {isRemovingBg ? <Loader2 size={14} className="animate-spin" /> : <Wand2 size={14} />}
+                  {isRemovingBg ? `Quitando fondo... ${bgRemovalProgress}%` : 'Quitar fondo (IA)'}
+                </button>
+                <button
+                  onClick={openManualBackground}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-neon-cyan/10 border border-neon-cyan/40 text-neon-cyan hover:bg-neon-cyan/20 text-xs font-semibold transition-all"
+                  title="Borra el fondo a mano o con la varita mágica"
+                >
+                  <Eraser size={14} /> Quitar fondo (manual)
+                </button>
+                <button
+                  onClick={() => setShowFilters((v) => !v)}
+                  className={cn('flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all border',
+                    showFilters ? 'bg-neon-cyan/10 border-neon-cyan/40 text-neon-cyan' : 'border-dark-accent text-gray-400 hover:text-neon-cyan')}
+                >
+                  <SlidersHorizontal size={14} /> Filtros
+                </button>
+                <button onClick={() => flip('x')} className="p-1.5 rounded-md hover:bg-dark-lighter text-gray-400 hover:text-neon-cyan transition-all" title="Voltear horizontal">
+                  <FlipHorizontal2 size={16} />
+                </button>
+                <button onClick={() => flip('y')} className="p-1.5 rounded-md hover:bg-dark-lighter text-gray-400 hover:text-neon-cyan transition-all" title="Voltear vertical">
+                  <FlipVertical2 size={16} />
+                </button>
+              </>
+            )}
+
+            <button onClick={duplicateSelected} className="flex items-center gap-1.5 px-3 py-1.5 rounded-md hover:bg-dark-lighter text-gray-400 hover:text-neon-cyan text-xs font-medium transition-all" title="Duplicar">
+              <CopyIcon size={14} /> Duplicar
             </button>
-          )}
+            <button onClick={bringForward} className="p-1.5 rounded-md hover:bg-dark-lighter text-gray-400 hover:text-neon-cyan transition-all" title="Traer al frente">
+              <BringToFront size={16} />
+            </button>
+            <button onClick={sendBackward} className="p-1.5 rounded-md hover:bg-dark-lighter text-gray-400 hover:text-neon-cyan transition-all" title="Enviar atrás">
+              <SendToBack size={16} />
+            </button>
+          </div>
 
-          <button onClick={duplicateSelected} className="flex items-center gap-1.5 px-3 py-1.5 rounded-md hover:bg-dark-lighter text-gray-400 hover:text-neon-cyan text-xs font-medium transition-all" title="Duplicar">
-            <CopyIcon size={14} /> Duplicar
-          </button>
-          <button onClick={bringForward} className="p-1.5 rounded-md hover:bg-dark-lighter text-gray-400 hover:text-neon-cyan transition-all" title="Traer al frente">
-            <BringToFront size={16} />
-          </button>
-          <button onClick={sendBackward} className="p-1.5 rounded-md hover:bg-dark-lighter text-gray-400 hover:text-neon-cyan transition-all" title="Enviar atrás">
-            <SendToBack size={16} />
-          </button>
+          {/* Opacidad + Rotación */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <label className="flex items-center gap-2 text-xs text-gray-400">
+              <span className="w-16">Opacidad</span>
+              <input
+                type="range"
+                min={10}
+                max={100}
+                value={objOpacity}
+                onChange={(e) => applyOpacity(parseInt(e.target.value))}
+                className="flex-1 accent-neon-cyan"
+              />
+              <span className="w-9 tabular-nums text-right">{objOpacity}%</span>
+            </label>
+            <label className="flex items-center gap-2 text-xs text-gray-400">
+              <span className="w-16">Rotación</span>
+              <input
+                type="range"
+                min={0}
+                max={360}
+                value={objAngle}
+                onChange={(e) => applyAngle(parseInt(e.target.value))}
+                className="flex-1 accent-neon-cyan"
+              />
+              <span className="w-9 tabular-nums text-right">{objAngle}°</span>
+            </label>
+          </div>
+
+          {/* Filtros de imagen */}
+          {activeObjectType === 'image' && showFilters && (
+            <div className="space-y-3 pt-2 border-t border-dark-accent/60 animate-pop-in">
+              <div className="flex flex-wrap gap-2">
+                {([
+                  { key: 'grayscale', label: 'B/N' },
+                  { key: 'sepia', label: 'Sepia' },
+                  { key: 'invert', label: 'Invertir' },
+                ] as const).map((f) => (
+                  <button
+                    key={f.key}
+                    onClick={() => applyImageFilters({ ...imgFilters, [f.key]: !imgFilters[f.key] })}
+                    className={cn('px-3 py-1.5 rounded-md border text-xs font-medium transition-all',
+                      imgFilters[f.key] ? 'bg-neon-cyan/10 border-neon-cyan/40 text-neon-cyan' : 'border-dark-accent text-gray-400 hover:text-foreground')}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+                <button
+                  onClick={() => applyImageFilters(DEFAULT_FILTERS)}
+                  className="px-3 py-1.5 rounded-md border border-dark-accent text-gray-400 hover:text-red-400 text-xs font-medium transition-all ml-auto"
+                >
+                  Restablecer
+                </button>
+              </div>
+              {([
+                { key: 'brightness', label: 'Brillo' },
+                { key: 'contrast', label: 'Contraste' },
+                { key: 'saturation', label: 'Saturación' },
+              ] as const).map((f) => (
+                <label key={f.key} className="flex items-center gap-2 text-xs text-gray-400">
+                  <span className="w-20">{f.label}</span>
+                  <input
+                    type="range"
+                    min={-100}
+                    max={100}
+                    value={Math.round(imgFilters[f.key] * 100)}
+                    onChange={(e) => applyImageFilters({ ...imgFilters, [f.key]: parseInt(e.target.value) / 100 })}
+                    className="flex-1 accent-neon-cyan"
+                  />
+                  <span className="w-9 tabular-nums text-right">{Math.round(imgFilters[f.key] * 100)}</span>
+                </label>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -555,11 +851,51 @@ export default function CanvasEditor() {
           </div>
         )}
 
+        {activeTab === 'shapes' && (
+          <div className="space-y-3">
+            <p className="text-sm text-gray-400">Añade formas y líneas para componer tu diseño:</p>
+            <div className="grid grid-cols-4 gap-2">
+              <button onClick={() => addShape('rect')} className="flex flex-col items-center gap-1 py-3 rounded-md border border-dark-accent hover:border-neon-cyan text-gray-400 hover:text-neon-cyan transition-all">
+                <Square size={22} /> <span className="text-xs">Rectángulo</span>
+              </button>
+              <button onClick={() => addShape('circle')} className="flex flex-col items-center gap-1 py-3 rounded-md border border-dark-accent hover:border-neon-cyan text-gray-400 hover:text-neon-cyan transition-all">
+                <CircleIcon size={22} /> <span className="text-xs">Círculo</span>
+              </button>
+              <button onClick={() => addShape('triangle')} className="flex flex-col items-center gap-1 py-3 rounded-md border border-dark-accent hover:border-neon-cyan text-gray-400 hover:text-neon-cyan transition-all">
+                <TriangleIcon size={22} /> <span className="text-xs">Triángulo</span>
+              </button>
+              <button onClick={() => addShape('line')} className="flex flex-col items-center gap-1 py-3 rounded-md border border-dark-accent hover:border-neon-cyan text-gray-400 hover:text-neon-cyan transition-all">
+                <Minus size={22} /> <span className="text-xs">Línea</span>
+              </button>
+            </div>
+            <div className="flex items-center gap-3 pt-1">
+              <label className="text-sm text-gray-400">Color de la forma:</label>
+              <input
+                type="color"
+                value={shapeColor}
+                onChange={(e) => setShapeColor(e.target.value)}
+                className="w-10 h-10 rounded cursor-pointer border border-dark-accent"
+              />
+              <div className="flex flex-wrap gap-1.5">
+                {PRESET_COLORS.slice(0, 8).map((c) => (
+                  <button
+                    key={c}
+                    onClick={() => setShapeColor(c)}
+                    className={cn('w-6 h-6 rounded border-2 transition-all hover:scale-110', shapeColor === c ? 'border-neon-cyan' : 'border-dark-accent')}
+                    style={{ backgroundColor: c }}
+                    title={c}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
         {activeTab === 'image' && (
           <div className="space-y-3">
             <p className="text-sm text-gray-400">
-              Sube una imagen o logo. Podrás moverla, redimensionarla, rotarla y{' '}
-              <span className="text-neon-purple font-medium">quitarle el fondo con IA</span>.
+              Sube una imagen o logo. Podrás moverla, redimensionarla, rotarla, aplicar filtros y{' '}
+              <span className="text-neon-purple font-medium">quitarle el fondo (IA o manual)</span>.
             </p>
             <button
               onClick={() => fileInputRef.current?.click()}
@@ -573,13 +909,21 @@ export default function CanvasEditor() {
             </button>
             <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" />
 
-            <div className="flex items-start gap-2 p-3 rounded-md bg-neon-purple/5 border border-neon-purple/20">
-              <Wand2 size={16} className="text-neon-purple flex-shrink-0 mt-0.5" />
-              <p className="text-xs text-gray-400">
-                <span className="text-neon-purple font-medium">Quitar fondo con IA:</span> selecciona
-                una imagen del lienzo y pulsa el botón &quot;Quitar fondo&quot; que aparece arriba. Ideal
-                para logos y fotos de producto. 100% privado, se procesa en tu dispositivo.
-              </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="flex items-start gap-2 p-3 rounded-md bg-neon-purple/5 border border-neon-purple/20">
+                <Wand2 size={16} className="text-neon-purple flex-shrink-0 mt-0.5" />
+                <p className="text-xs text-gray-400">
+                  <span className="text-neon-purple font-medium">Fondo con IA:</span> recorte automático
+                  en un clic. Ideal para logos y fotos de producto.
+                </p>
+              </div>
+              <div className="flex items-start gap-2 p-3 rounded-md bg-neon-cyan/5 border border-neon-cyan/20">
+                <Eraser size={16} className="text-neon-cyan flex-shrink-0 mt-0.5" />
+                <p className="text-xs text-gray-400">
+                  <span className="text-neon-cyan font-medium">Fondo manual:</span> borrador y varita
+                  mágica para un control total del recorte.
+                </p>
+              </div>
             </div>
 
             <div className="flex items-center gap-2 text-xs text-gray-500">
@@ -626,7 +970,7 @@ export default function CanvasEditor() {
               <label className="text-sm text-gray-400">Personalizado:</label>
               <input
                 type="color"
-                value={backgroundColor}
+                value={backgroundColor === 'transparent' ? '#ffffff' : backgroundColor}
                 onChange={(e) => setBackgroundColor(e.target.value)}
                 className="w-10 h-10 rounded cursor-pointer border border-dark-accent"
               />
@@ -641,7 +985,10 @@ export default function CanvasEditor() {
         ref={containerRef}
         onDragOver={handleDragOver}
         onDrop={handleDrop}
-        className="relative rounded-lg overflow-hidden border border-dark-accent bg-dark-lighter flex items-center justify-center p-4"
+        className={cn(
+          'relative rounded-lg overflow-hidden border border-dark-accent flex items-center justify-center p-4',
+          backgroundColor === 'transparent' ? 'bg-checkerboard' : 'bg-dark-lighter'
+        )}
       >
         {!canvasReady && (
           <div className="absolute inset-0 flex items-center justify-center z-10 bg-dark-lighter">
@@ -660,6 +1007,15 @@ export default function CanvasEditor() {
       <p className="text-xs text-gray-600 text-center">
         Selecciona un elemento para moverlo, redimensionarlo o rotarlo · Pulsa Supr para eliminar
       </p>
+
+      {/* Modal de quitar fondo manual */}
+      {manualBgSrc && (
+        <ManualBackgroundRemover
+          imageSrc={manualBgSrc}
+          onApply={applyManualBackground}
+          onClose={() => setManualBgSrc(null)}
+        />
+      )}
     </div>
   );
 }

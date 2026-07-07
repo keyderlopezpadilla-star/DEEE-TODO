@@ -13,30 +13,18 @@ import {
 } from 'lucide-react';
 import { useCustomizerStore } from '@/lib/stores/customizerStore';
 import { cn } from '@/lib/utils/cn';
+import {
+  formatSizeLabel,
+  getServiceLabel,
+  getMaterialLabel,
+  getBindingLabel,
+  getColorModeLabel,
+  getSidesLabel,
+  getOrientationLabel,
+  getFinishLabel,
+} from '@/lib/data/copisteria';
 
 const WHATSAPP_NUMBER = '34657666741';
-
-const SIZE_LABELS: Record<string, string> = {
-  A3: 'A3 (297×420mm)',
-  A4: 'A4 (210×297mm)',
-  A5: 'A5 (148×210mm)',
-  custom: 'Personalizado',
-};
-
-const MATERIAL_LABELS: Record<string, string> = {
-  estucado: 'Estucado',
-  reciclado: 'Reciclado',
-  fotografico: 'Fotográfico',
-  dtf: 'DTF (Transfer textil)',
-  vinilo: 'Vinilo adhesivo',
-};
-
-const BINDING_LABELS: Record<string, string> = {
-  sin_encuadernacion: 'Sin encuadernación',
-  espiral: 'Espiral',
-  encolado: 'Encolado',
-  grapado: 'Grapado',
-};
 
 export default function SubmitPanel() {
   const {
@@ -57,12 +45,8 @@ export default function SubmitPanel() {
   const [customerEmail, setCustomerEmail] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
 
-  const getSizeText = () => {
-    if (orderSettings.size === 'custom') {
-      return `Personalizado (${orderSettings.customWidth || '?'}×${orderSettings.customHeight || '?'}mm)`;
-    }
-    return SIZE_LABELS[orderSettings.size];
-  };
+  const getSizeText = () =>
+    formatSizeLabel(orderSettings.size, orderSettings.customWidth, orderSettings.customHeight);
 
   const buildWhatsAppMessage = () => {
     const sizeText = getSizeText();
@@ -73,9 +57,14 @@ export default function SubmitPanel() {
       `📧 *Email:* ${customerEmail || 'No indicado'}`,
       `📱 *Teléfono:* ${customerPhone || 'No indicado'}`,
       `━━━━━━━━━━━━━━━━━━`,
-      `📐 *Tamaño:* ${sizeText}`,
-      `📄 *Material:* ${MATERIAL_LABELS[orderSettings.material]}`,
-      `📖 *Encuadernación:* ${BINDING_LABELS[orderSettings.binding]}`,
+      `🛠️ *Servicio:* ${getServiceLabel(orderSettings.serviceType)}`,
+      `📐 *Formato:* ${sizeText}`,
+      `🌈 *Color:* ${getColorModeLabel(orderSettings.colorMode)}`,
+      `📑 *Caras:* ${getSidesLabel(orderSettings.sides)}`,
+      `🔄 *Orientación:* ${getOrientationLabel(orderSettings.orientation)}`,
+      `📄 *Material:* ${getMaterialLabel(orderSettings.material)} (${orderSettings.paperWeight}g)`,
+      `📖 *Encuadernación:* ${getBindingLabel(orderSettings.binding)}`,
+      `✨ *Acabado:* ${getFinishLabel(orderSettings.finish)}`,
       `🔢 *Copias:* ${orderSettings.copies}`,
       orderSettings.notes ? `📝 *Notas:* ${orderSettings.notes}` : '',
       `━━━━━━━━━━━━━━━━━━`,
@@ -122,9 +111,15 @@ export default function SubmitPanel() {
       formData.append('customerName', customerName || 'Cliente anónimo');
       formData.append('customerEmail', customerEmail);
       formData.append('customerPhone', customerPhone);
+      formData.append('serviceType', getServiceLabel(orderSettings.serviceType));
       formData.append('size', sizeText);
-      formData.append('material', MATERIAL_LABELS[orderSettings.material]);
-      formData.append('binding', BINDING_LABELS[orderSettings.binding]);
+      formData.append('colorMode', getColorModeLabel(orderSettings.colorMode));
+      formData.append('sides', getSidesLabel(orderSettings.sides));
+      formData.append('orientation', getOrientationLabel(orderSettings.orientation));
+      formData.append('material', getMaterialLabel(orderSettings.material));
+      formData.append('paperWeight', `${orderSettings.paperWeight}g`);
+      formData.append('binding', getBindingLabel(orderSettings.binding));
+      formData.append('finish', getFinishLabel(orderSettings.finish));
       formData.append('copies', orderSettings.copies.toString());
       formData.append('notes', orderSettings.notes || '');
 
@@ -276,6 +271,27 @@ export default function SubmitPanel() {
         <Download size={16} />
         Descargar diseño (PNG)
       </button>
+
+      {/* Resumen del pedido */}
+      <div className="rounded-md bg-dark-lighter/60 border border-dark-accent p-3 space-y-1.5">
+        <p className="text-xs font-semibold text-neon-cyan mb-1">Resumen del pedido</p>
+        {[
+          ['Servicio', getServiceLabel(orderSettings.serviceType)],
+          ['Formato', getSizeText()],
+          ['Color', getColorModeLabel(orderSettings.colorMode)],
+          ['Caras', getSidesLabel(orderSettings.sides)],
+          ['Orientación', getOrientationLabel(orderSettings.orientation)],
+          ['Material', `${getMaterialLabel(orderSettings.material)} · ${orderSettings.paperWeight}g`],
+          ['Encuadernación', getBindingLabel(orderSettings.binding)],
+          ['Acabado', getFinishLabel(orderSettings.finish)],
+          ['Copias', String(orderSettings.copies)],
+        ].map(([label, value]) => (
+          <div key={label} className="flex items-center justify-between text-xs">
+            <span className="text-gray-500">{label}</span>
+            <span className="text-gray-300 font-medium text-right">{value}</span>
+          </div>
+        ))}
+      </div>
 
       {/* File count indicator */}
       {uploadedFiles.length > 0 && (

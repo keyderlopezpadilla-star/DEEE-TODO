@@ -1,72 +1,97 @@
 'use client';
 
-import { 
-  Ruler, 
-  FileText, 
-  BookOpen, 
-  Copy, 
+import {
+  Ruler,
+  FileText,
+  BookOpen,
+  Copy,
   StickyNote,
-  Package
+  Package,
+  Palette,
+  Layers,
+  RotateCw,
+  Weight,
+  Sparkles,
+  Wrench,
 } from 'lucide-react';
 import { useCustomizerStore } from '@/lib/stores/customizerStore';
 import { cn } from '@/lib/utils/cn';
-
-const SIZES = [
-  { value: 'A3', label: 'A3 (297×420mm)', icon: '📐' },
-  { value: 'A4', label: 'A4 (210×297mm)', icon: '📄' },
-  { value: 'A5', label: 'A5 (148×210mm)', icon: '📋' },
-  { value: 'custom', label: 'Personalizado', icon: '✏️' },
-] as const;
-
-const MATERIALS = [
-  { value: 'estucado', label: 'Estucado', description: 'Brillo profesional' },
-  { value: 'reciclado', label: 'Reciclado', description: 'Eco-friendly' },
-  { value: 'fotografico', label: 'Fotográfico', description: 'Máxima calidad' },
-  { value: 'dtf', label: 'DTF', description: 'Transfer textil' },
-  { value: 'vinilo', label: 'Vinilo', description: 'Adhesivo duradero' },
-] as const;
-
-const BINDINGS = [
-  { value: 'sin_encuadernacion', label: 'Sin encuadernación', icon: '📃' },
-  { value: 'espiral', label: 'Espiral', icon: '🔗' },
-  { value: 'encolado', label: 'Encolado', icon: '📖' },
-  { value: 'grapado', label: 'Grapado', icon: '📌' },
-] as const;
+import {
+  SERVICE_TYPES,
+  COPY_FORMATS,
+  MATERIALS,
+  BINDINGS,
+  COLOR_MODES,
+  SIDES,
+  ORIENTATIONS,
+  PAPER_WEIGHTS,
+  FINISHES,
+} from '@/lib/data/copisteria';
 
 export default function OrderSettingsPanel() {
   const { orderSettings, setOrderSettings } = useCustomizerStore();
 
   return (
-    <div className="glass rounded-lg p-6 space-y-6 h-fit lg:sticky lg:top-28">
+    <div className="glass rounded-lg p-6 space-y-6 h-fit lg:sticky lg:top-28 max-h-[calc(100vh-8rem)] overflow-y-auto custom-scrollbar">
       <div className="flex items-center gap-2 mb-2">
         <Package className="text-neon-pink" size={22} />
         <h2 className="text-lg font-bold text-foreground">Ajustes del Pedido</h2>
       </div>
 
-      {/* Size Selection */}
+      {/* Tipo de servicio */}
       <div className="space-y-2">
         <label className="flex items-center gap-2 text-sm font-medium text-foreground">
-          <Ruler size={16} className="text-neon-cyan" />
-          Tamaño
+          <Wrench size={16} className="text-neon-cyan" />
+          Tipo de servicio
         </label>
         <div className="grid grid-cols-2 gap-2">
-          {SIZES.map((size) => (
+          {SERVICE_TYPES.map((service) => (
             <button
-              key={size.value}
-              onClick={() => setOrderSettings({ size: size.value })}
+              key={service.value}
+              onClick={() => setOrderSettings({ serviceType: service.value })}
+              title={service.description}
               className={cn(
-                'flex items-center gap-2 px-3 py-2.5 rounded-md border text-sm transition-all text-left',
-                orderSettings.size === size.value
+                'flex items-center gap-2 px-3 py-2.5 rounded-md border text-xs transition-all text-left',
+                orderSettings.serviceType === service.value
                   ? 'border-neon-cyan bg-neon-cyan/10 text-neon-cyan'
                   : 'border-dark-accent hover:border-neon-cyan/50 text-gray-400 hover:text-foreground'
               )}
             >
-              <span>{size.icon}</span>
-              <span className="font-medium">{size.label}</span>
+              <span className="text-base">{service.icon}</span>
+              <span className="font-medium leading-tight">{service.label}</span>
             </button>
           ))}
         </div>
-        
+      </div>
+
+      {/* Tamaño / formato de copia */}
+      <div className="space-y-2">
+        <label className="flex items-center gap-2 text-sm font-medium text-foreground">
+          <Ruler size={16} className="text-neon-cyan" />
+          Formato / Tamaño de copia
+        </label>
+        <div className="grid grid-cols-3 gap-2">
+          {COPY_FORMATS.map((format) => (
+            <button
+              key={format.value}
+              onClick={() => setOrderSettings({ size: format.value })}
+              title={format.hint}
+              className={cn(
+                'flex flex-col items-center gap-0.5 px-2 py-2 rounded-md border text-xs transition-all',
+                orderSettings.size === format.value
+                  ? 'border-neon-cyan bg-neon-cyan/10 text-neon-cyan'
+                  : 'border-dark-accent hover:border-neon-cyan/50 text-gray-400 hover:text-foreground'
+              )}
+            >
+              <span className="text-base">{format.icon}</span>
+              <span className="font-bold">{format.label}</span>
+              {format.value !== 'custom' && (
+                <span className="text-[9px] opacity-70">{format.mm[0]}×{format.mm[1]}</span>
+              )}
+            </button>
+          ))}
+        </div>
+
         {/* Custom size inputs */}
         {orderSettings.size === 'custom' && (
           <div className="grid grid-cols-2 gap-2 mt-2">
@@ -78,7 +103,7 @@ export default function OrderSettingsPanel() {
                 onChange={(e) => setOrderSettings({ customWidth: parseInt(e.target.value) || undefined })}
                 placeholder="Ancho"
                 min={10}
-                max={1000}
+                max={2000}
                 className="w-full px-3 py-2 rounded-md bg-dark-lighter border border-dark-accent text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-neon-cyan"
               />
             </div>
@@ -90,12 +115,87 @@ export default function OrderSettingsPanel() {
                 onChange={(e) => setOrderSettings({ customHeight: parseInt(e.target.value) || undefined })}
                 placeholder="Alto"
                 min={10}
-                max={1000}
+                max={2000}
                 className="w-full px-3 py-2 rounded-md bg-dark-lighter border border-dark-accent text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-neon-cyan"
               />
             </div>
           </div>
         )}
+      </div>
+
+      {/* Color */}
+      <div className="space-y-2">
+        <label className="flex items-center gap-2 text-sm font-medium text-foreground">
+          <Palette size={16} className="text-neon-cyan" />
+          Color
+        </label>
+        <div className="grid grid-cols-2 gap-2">
+          {COLOR_MODES.map((mode) => (
+            <button
+              key={mode.value}
+              onClick={() => setOrderSettings({ colorMode: mode.value })}
+              className={cn(
+                'flex items-center justify-center gap-2 px-3 py-2.5 rounded-md border text-sm transition-all',
+                orderSettings.colorMode === mode.value
+                  ? 'border-neon-cyan bg-neon-cyan/10 text-neon-cyan'
+                  : 'border-dark-accent hover:border-neon-cyan/50 text-gray-400 hover:text-foreground'
+              )}
+            >
+              <span>{mode.icon}</span>
+              <span className="font-medium">{mode.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Caras */}
+      <div className="space-y-2">
+        <label className="flex items-center gap-2 text-sm font-medium text-foreground">
+          <Layers size={16} className="text-neon-cyan" />
+          Caras de impresión
+        </label>
+        <div className="grid grid-cols-2 gap-2">
+          {SIDES.map((side) => (
+            <button
+              key={side.value}
+              onClick={() => setOrderSettings({ sides: side.value })}
+              className={cn(
+                'flex items-center justify-center gap-2 px-3 py-2.5 rounded-md border text-sm transition-all',
+                orderSettings.sides === side.value
+                  ? 'border-neon-cyan bg-neon-cyan/10 text-neon-cyan'
+                  : 'border-dark-accent hover:border-neon-cyan/50 text-gray-400 hover:text-foreground'
+              )}
+            >
+              <span>{side.icon}</span>
+              <span className="font-medium">{side.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Orientación */}
+      <div className="space-y-2">
+        <label className="flex items-center gap-2 text-sm font-medium text-foreground">
+          <RotateCw size={16} className="text-neon-cyan" />
+          Orientación
+        </label>
+        <div className="grid grid-cols-2 gap-2">
+          {ORIENTATIONS.map((orientation) => (
+            <button
+              key={orientation.value}
+              onClick={() => setOrderSettings({ orientation: orientation.value })}
+              className={cn(
+                'flex items-center justify-center gap-2 px-3 py-2.5 rounded-md border text-sm transition-all',
+                orderSettings.orientation === orientation.value
+                  ? 'border-neon-cyan bg-neon-cyan/10 text-neon-cyan'
+                  : 'border-dark-accent hover:border-neon-cyan/50 text-gray-400 hover:text-foreground'
+              )}
+            >
+              <span>{orientation.icon}</span>
+              <span className="font-medium">{orientation.label}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Material Selection */}
@@ -123,6 +223,30 @@ export default function OrderSettingsPanel() {
         </div>
       </div>
 
+      {/* Gramaje */}
+      <div className="space-y-2">
+        <label className="flex items-center gap-2 text-sm font-medium text-foreground">
+          <Weight size={16} className="text-neon-cyan" />
+          Gramaje (g/m²)
+        </label>
+        <div className="flex flex-wrap gap-2">
+          {PAPER_WEIGHTS.map((weight) => (
+            <button
+              key={weight}
+              onClick={() => setOrderSettings({ paperWeight: weight })}
+              className={cn(
+                'px-3 py-1.5 rounded-md border text-xs font-medium transition-all',
+                orderSettings.paperWeight === weight
+                  ? 'border-neon-cyan bg-neon-cyan/10 text-neon-cyan'
+                  : 'border-dark-accent hover:border-neon-cyan/50 text-gray-400 hover:text-foreground'
+              )}
+            >
+              {weight}g
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Binding Selection */}
       <div className="space-y-2">
         <label className="flex items-center gap-2 text-sm font-medium text-foreground">
@@ -143,6 +267,31 @@ export default function OrderSettingsPanel() {
             >
               <span>{binding.icon}</span>
               <span className="font-medium">{binding.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Acabado */}
+      <div className="space-y-2">
+        <label className="flex items-center gap-2 text-sm font-medium text-foreground">
+          <Sparkles size={16} className="text-neon-cyan" />
+          Acabado
+        </label>
+        <div className="grid grid-cols-2 gap-2">
+          {FINISHES.map((finish) => (
+            <button
+              key={finish.value}
+              onClick={() => setOrderSettings({ finish: finish.value })}
+              className={cn(
+                'flex items-center gap-2 px-3 py-2.5 rounded-md border text-xs transition-all',
+                orderSettings.finish === finish.value
+                  ? 'border-neon-cyan bg-neon-cyan/10 text-neon-cyan'
+                  : 'border-dark-accent hover:border-neon-cyan/50 text-gray-400 hover:text-foreground'
+              )}
+            >
+              <span>{finish.icon}</span>
+              <span className="font-medium leading-tight">{finish.label}</span>
             </button>
           ))}
         </div>
@@ -175,6 +324,17 @@ export default function OrderSettingsPanel() {
           >
             +
           </button>
+          <div className="flex gap-1.5 ml-1">
+            {[10, 50, 100].map((preset) => (
+              <button
+                key={preset}
+                onClick={() => setOrderSettings({ copies: preset })}
+                className="px-2.5 py-1 rounded-md border border-dark-accent hover:border-neon-cyan text-xs text-gray-400 hover:text-neon-cyan transition-all"
+              >
+                {preset}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
