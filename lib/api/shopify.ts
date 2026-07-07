@@ -1,11 +1,13 @@
 /**
- * Shopify Storefront API Client
- * Headless commerce integration for DEEE TODO
- * Gracefully handles missing configuration (uses sample data in dev)
+ * Shopify Storefront API Client — SERVER-SIDE ONLY
+ *
+ * Las credenciales NO se exponen al navegador.
+ * El token se lee de variables privadas (sin NEXT_PUBLIC_).
+ * Las llamadas desde el cliente pasan por el proxy /api/shopify.
  */
 
-const SHOPIFY_STORE_DOMAIN = process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN || '';
-const SHOPIFY_STOREFRONT_ACCESS_TOKEN = process.env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_ACCESS_TOKEN || '';
+const SHOPIFY_STORE_DOMAIN = process.env.SHOPIFY_STORE_DOMAIN || process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN || '';
+const SHOPIFY_STOREFRONT_ACCESS_TOKEN = process.env.SHOPIFY_STOREFRONT_TOKEN || process.env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_ACCESS_TOKEN || '';
 const SHOPIFY_API_VERSION = '2024-01';
 
 /**

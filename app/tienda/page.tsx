@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import MainLayout from '@/components/layout/MainLayout';
 import ProductCatalog from '@/components/sections/ProductCatalog';
 import { sampleProducts } from '@/lib/data/sampleProducts';
+import { getProducts } from '@/lib/api/shopify';
 import { Store } from 'lucide-react';
 
 export const metadata: Metadata = {
@@ -9,7 +10,15 @@ export const metadata: Metadata = {
   description: 'Compra online productos personalizados: camisetas DTF, tazas sublimadas, carteles, vinilos y mucho más. Envío rápido a toda España.',
 };
 
-export default function ShopPage() {
+export const revalidate = 60; // revalidar cada 60s
+
+export default async function ShopPage() {
+  // Intenta cargar productos de Shopify; si no hay, usa los de demo
+  let products = await getProducts(50);
+  if (!products || products.length === 0) {
+    products = sampleProducts;
+  }
+
   // In production, this would check user session for discount
   const userDiscountPercentage = 0; // TODO: Get from user session
 
