@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { MapPin, Phone, Clock, Mail, Globe } from 'lucide-react';
+import { MapPin, Phone, Clock, Mail, Globe, Lock } from 'lucide-react';
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
@@ -130,6 +130,12 @@ export default function Footer() {
               <li>
                 <Link href="/ayuda" className="hover:text-neon-cyan transition-colors">
                   Ayuda y Soporte
+                </Link>
+              </li>
+              <li>
+                <Link href="/admin" className="inline-flex items-center gap-1.5 hover:text-neon-pink transition-colors">
+                  <Lock size={14} className="text-neon-pink" />
+                  Administración
                 </Link>
               </li>
             </ul>

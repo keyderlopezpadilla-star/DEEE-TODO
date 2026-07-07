@@ -44,11 +44,12 @@ export default function SubmitPanel() {
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
+  const [serverDelivered, setServerDelivered] = useState(false);
 
   const getSizeText = () =>
     formatSizeLabel(orderSettings.size, orderSettings.customWidth, orderSettings.customHeight);
 
-  const buildWhatsAppMessage = () => {
+  const buildWhatsAppMessage = (filesAttachedByServer: boolean) => {
     const sizeText = getSizeText();
     return [
       `📋 *NUEVO PEDIDO PERSONALIZADO*`,
@@ -68,8 +69,10 @@ export default function SubmitPanel() {
       `🔢 *Copias:* ${orderSettings.copies}`,
       orderSettings.notes ? `📝 *Notas:* ${orderSettings.notes}` : '',
       `━━━━━━━━━━━━━━━━━━`,
-      `🎨 *Diseño personalizado adjunto*`,
-      `(Por favor, envía la imagen descargada junto con este mensaje)`,
+      filesAttachedByServer
+        ? `🎨 *Diseño y archivos enviados directamente a la copistería* ✅`
+        : `🎨 *Diseño personalizado*`,
+      filesAttachedByServer ? '' : `(Adjunta la imagen descargada junto con este mensaje)`,
     ].filter(Boolean).join('\n');
   };
 
@@ -81,22 +84,79 @@ export default function SubmitPanel() {
     link.click();
   };
 
-  const handleWhatsAppSubmit = () => {
-    const message = buildWhatsAppMessage();
+  const openWhatsAppChat = (filesAttachedByServer: boolean) => {
+    const message = buildWhatsAppMessage(filesAttachedByServer);
     const encodedText = encodeURIComponent(message);
-    const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedText}`;
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodedText}`, '_blank');
+  };
 
-    // Download design first so user can attach it
-    downloadDesign();
+  /** Construye el FormData del pedido con todos los datos y archivos. */
+  const buildOrderFormData = (channel: 'email' | 'whatsapp') => {
+    const formData = new FormData();
+    formData.append('customerName', customerName || 'Cliente anónimo');
+    formData.append('customerEmail', customerEmail);
+    formData.append('customerPhone', customerPhone);
+    formData.append('channel', channel);
+    formData.append('serviceType', getServiceLabel(orderSettings.serviceType));
+    formData.append('size', getSizeText());
+    formData.append('colorMode', getColorModeLabel(orderSettings.colorMode));
+    formData.append('sides', getSidesLabel(orderSettings.sides));
+    formData.append('orientation', getOrientationLabel(orderSettings.orientation));
+    formData.append('material', getMaterialLabel(orderSettings.material));
+    formData.append('paperWeight', `${orderSettings.paperWeight}g`);
+    formData.append('binding', getBindingLabel(orderSettings.binding));
+    formData.append('finish', getFinishLabel(orderSettings.finish));
+    formData.append('copies', orderSettings.copies.toString());
+    formData.append('notes', orderSettings.notes || '');
+    if (canvasDataUrl) formData.append('designImage', canvasDataUrl);
+    uploadedFiles.forEach((file, index) => formData.append(`file_${index}`, file));
+    return formData;
+  };
 
-    // Open WhatsApp
-    window.open(whatsappUrl, '_blank');
-    setSubmitSuccess(true);
+  /** Envía el pedido al backend. Devuelve { delivered, ... } o null si falla la red. */
+  const submitToBackend = async (channel: 'email' | 'whatsapp') => {
+    const response = await fetch('/api/orders/submit', {
+      method: 'POST',
+      body: buildOrderFormData(channel),
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.error || 'Error al enviar el pedido');
+    }
+    return result as { delivered?: boolean; message?: string };
+  };
+
+  const handleWhatsAppSubmit = async () => {
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      // Intentamos entrega directa por el servidor (email a la copistería / WhatsApp API).
+      const result = await submitToBackend('whatsapp');
+      const deliveredByServer = Boolean(result?.delivered);
+      setServerDelivered(deliveredByServer);
+
+      if (!deliveredByServer) {
+        // Respaldo: descargamos el diseño para adjuntarlo manualmente.
+        downloadDesign();
+      }
+      // Abrimos el chat de WhatsApp con el resumen del pedido.
+      openWhatsAppChat(deliveredByServer);
+      setSubmitSuccess(true);
+    } catch (error: unknown) {
+      // Si el backend falla por completo, usamos el respaldo clásico para no bloquear al cliente.
+      console.error('Error enviando por WhatsApp:', error);
+      setServerDelivered(false);
+      downloadDesign();
+      openWhatsAppChat(false);
+      setSubmitSuccess(true);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleEmailSubmit = async () => {
     if (!customerEmail) {
-      setSubmitError('Por favor, introduce tu email para recibir confirmación.');
+      setSubmitError('Por favor, introduce tu email para recibir la confirmación del pedido.');
       return;
     }
 
@@ -104,46 +164,14 @@ export default function SubmitPanel() {
     setSubmitError(null);
 
     try {
-      const sizeText = getSizeText();
-
-      // Build FormData with all files and order info
-      const formData = new FormData();
-      formData.append('customerName', customerName || 'Cliente anónimo');
-      formData.append('customerEmail', customerEmail);
-      formData.append('customerPhone', customerPhone);
-      formData.append('serviceType', getServiceLabel(orderSettings.serviceType));
-      formData.append('size', sizeText);
-      formData.append('colorMode', getColorModeLabel(orderSettings.colorMode));
-      formData.append('sides', getSidesLabel(orderSettings.sides));
-      formData.append('orientation', getOrientationLabel(orderSettings.orientation));
-      formData.append('material', getMaterialLabel(orderSettings.material));
-      formData.append('paperWeight', `${orderSettings.paperWeight}g`);
-      formData.append('binding', getBindingLabel(orderSettings.binding));
-      formData.append('finish', getFinishLabel(orderSettings.finish));
-      formData.append('copies', orderSettings.copies.toString());
-      formData.append('notes', orderSettings.notes || '');
-
-      // Attach the canvas design as base64
-      if (canvasDataUrl) {
-        formData.append('designImage', canvasDataUrl);
+      const result = await submitToBackend('email');
+      if (result?.delivered === false) {
+        setSubmitError(
+          'El envío por email no está configurado en el servidor. Prueba con WhatsApp o contáctanos directamente.'
+        );
+        return;
       }
-
-      // Attach uploaded files
-      uploadedFiles.forEach((file, index) => {
-        formData.append(`file_${index}`, file);
-      });
-
-      const response = await fetch('/api/orders/submit', {
-        method: 'POST',
-        body: formData,
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Error al enviar el pedido');
-      }
-
+      setServerDelivered(true);
       setSubmitSuccess(true);
     } catch (error: unknown) {
       console.error('Error sending order:', error);
@@ -173,8 +201,10 @@ export default function SubmitPanel() {
         <h3 className="text-xl font-bold text-foreground">¡Pedido enviado!</h3>
         <p className="text-gray-400 text-sm">
           {sendMethod === 'whatsapp'
-            ? 'Se ha abierto WhatsApp con tu pedido. Recuerda adjuntar la imagen descargada al mensaje.'
-            : 'Hemos recibido tu pedido y diseño. Te contactaremos pronto con el presupuesto.'}
+            ? serverDelivered
+              ? 'Tu diseño y archivos se han enviado directamente a la copistería. Se ha abierto WhatsApp para que puedas escribirnos; no necesitas adjuntar nada.'
+              : 'Se ha abierto WhatsApp con tu pedido. Adjunta la imagen descargada al mensaje.'
+            : 'Hemos recibido tu pedido, diseño y archivos. Te contactaremos pronto con el presupuesto.'}
         </p>
         <button
           onClick={() => {
@@ -209,7 +239,7 @@ export default function SubmitPanel() {
           type="email"
           value={customerEmail}
           onChange={(e) => setCustomerEmail(e.target.value)}
-          placeholder="Tu email *"
+          placeholder={sendMethod === 'email' ? 'Tu email *' : 'Tu email (opcional)'}
           className="w-full px-3 py-2.5 rounded-md bg-dark-lighter border border-dark-accent text-foreground placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-neon-cyan"
         />
         <input
@@ -252,12 +282,15 @@ export default function SubmitPanel() {
         </div>
         {sendMethod === 'whatsapp' && (
           <p className="text-xs text-gray-500 mt-1">
-            ⚠️ Se descargará tu diseño y se abrirá WhatsApp. Adjunta la imagen manualmente al chat.
+            ✅ Enviamos tu diseño y archivos directamente a la copistería y abrimos el chat de
+            WhatsApp. Si no está configurado el envío automático, se descargará la imagen para que
+            la adjuntes.
           </p>
         )}
         {sendMethod === 'email' && (
           <p className="text-xs text-gray-500 mt-1">
-            ✅ Recomendado. Tu diseño y archivos se enviarán automáticamente adjuntos al email.
+            ✅ Recomendado. Tu diseño y archivos se envían automáticamente adjuntos, sin que
+            tengas que descargar nada.
           </p>
         )}
       </div>

@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
 import { z } from 'zod';
 import { sanitizeString, sanitizeEmail, sanitizePhone, checkRateLimit } from '@/lib/utils/sanitize';
+import {
+  isWhatsAppConfigured,
+  sendWhatsAppText,
+  sendWhatsAppDocument,
+} from '@/lib/integrations/whatsapp';
 
 /**
  * Order Submission API - Sends customized product order via email with Nodemailer
@@ -11,8 +16,9 @@ import { sanitizeString, sanitizeEmail, sanitizePhone, checkRateLimit } from '@/
 
 const orderSchema = z.object({
   customerName: z.string().min(2, 'El nombre debe tener al menos 2 caracteres'),
-  customerEmail: z.string().email('Email inválido'),
+  customerEmail: z.string().email('Email inválido').optional().or(z.literal('')),
   customerPhone: z.string().optional(),
+  channel: z.enum(['email', 'whatsapp']).optional(),
   serviceType: z.string().optional(),
   size: z.string(),
   colorMode: z.string().optional(),
@@ -47,8 +53,9 @@ export async function POST(request: NextRequest) {
     // Extract order data from form
     const orderData = {
       customerName: formData.get('customerName') as string,
-      customerEmail: formData.get('customerEmail') as string,
+      customerEmail: formData.get('customerEmail') as string || '',
       customerPhone: formData.get('customerPhone') as string || '',
+      channel: (formData.get('channel') as string) === 'whatsapp' ? 'whatsapp' : 'email',
       serviceType: formData.get('serviceType') as string || '',
       size: formData.get('size') as string,
       colorMode: formData.get('colorMode') as string || '',
@@ -75,8 +82,9 @@ export async function POST(request: NextRequest) {
     // Sanitize
     const data = {
       customerName: sanitizeString(validationResult.data.customerName),
-      customerEmail: sanitizeEmail(validationResult.data.customerEmail),
+      customerEmail: validationResult.data.customerEmail ? sanitizeEmail(validationResult.data.customerEmail) : '',
       customerPhone: sanitizePhone(validationResult.data.customerPhone || ''),
+      channel: validationResult.data.channel || 'email',
       serviceType: sanitizeString(validationResult.data.serviceType || ''),
       size: sanitizeString(validationResult.data.size),
       colorMode: sanitizeString(validationResult.data.colorMode || ''),
@@ -122,6 +130,12 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Canales de entrega disponibles en el servidor
+    const smtpConfigured = Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
+    const waConfigured = isWhatsAppConfigured();
+    let emailDelivered = false;
+    let whatsappDelivered = false;
+
     // Configure Nodemailer transporter
     const transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST || 'smtp.gmail.com',
@@ -144,7 +158,7 @@ export async function POST(request: NextRequest) {
         <div style="background: rgba(0,240,255,0.1); border: 1px solid rgba(0,240,255,0.3); border-radius: 8px; padding: 16px; margin-bottom: 16px;">
           <h3 style="color: #00f0ff; margin: 0 0 12px 0;">👤 Datos del Cliente</h3>
           <p style="margin: 4px 0;"><strong>Nombre:</strong> ${data.customerName}</p>
-          <p style="margin: 4px 0;"><strong>Email:</strong> ${data.customerEmail}</p>
+          <p style="margin: 4px 0;"><strong>Email:</strong> ${data.customerEmail || 'No indicado'}</p>
           <p style="margin: 4px 0;"><strong>Teléfono:</strong> ${data.customerPhone || 'No indicado'}</p>
         </div>
         
@@ -173,11 +187,12 @@ export async function POST(request: NextRequest) {
       </div>
     `;
 
-    // Send email
+    // === Canal EMAIL (envío directo a la copistería con adjuntos) ===
+    if (smtpConfigured) {
     await transporter.sendMail({
       from: `"DEEE TODO Pedidos" <${process.env.SMTP_USER || 'pedidos@deeetodo.com'}>`,
       to: process.env.ORDER_EMAIL_TO || 'info@deeetodo.com',
-      replyTo: data.customerEmail,
+      ...(data.customerEmail ? { replyTo: data.customerEmail } : {}),
       subject: `🎨 Nuevo pedido personalizado - ${data.customerName} (${data.copies} copias, ${data.size})`,
       html: htmlBody,
       attachments: attachments.map((att) => ({
@@ -186,9 +201,11 @@ export async function POST(request: NextRequest) {
         contentType: att.contentType,
       })),
     });
+    emailDelivered = true;
+    }
 
     // Optionally send confirmation to customer
-    if (data.customerEmail) {
+    if (smtpConfigured && data.customerEmail) {
       await transporter.sendMail({
         from: `"DEEE TODO" <${process.env.SMTP_USER || 'pedidos@deeetodo.com'}>`,
         to: data.customerEmail,
@@ -213,8 +230,70 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    // === Canal WHATSAPP (opcional: envía el archivo directamente a la copistería) ===
+    if (waConfigured) {
+      const waSummary = [
+        '🎨 *NUEVO PEDIDO PERSONALIZADO — DEEE TODO*',
+        `👤 ${data.customerName}`,
+        data.customerPhone ? `📱 ${data.customerPhone}` : '',
+        data.customerEmail ? `📧 ${data.customerEmail}` : '',
+        '',
+        data.serviceType ? `🛠️ Servicio: ${data.serviceType}` : '',
+        `📐 Formato: ${data.size}`,
+        data.colorMode ? `🌈 Color: ${data.colorMode}` : '',
+        data.sides ? `📑 Caras: ${data.sides}` : '',
+        data.orientation ? `🔄 Orientación: ${data.orientation}` : '',
+        `📄 Material: ${data.material}${data.paperWeight ? ` (${data.paperWeight})` : ''}`,
+        `📖 Encuadernación: ${data.binding}`,
+        data.finish ? `✨ Acabado: ${data.finish}` : '',
+        `🔢 Copias: ${data.copies}`,
+        data.notes ? `📝 Notas: ${data.notes}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      try {
+        await sendWhatsAppText(waSummary);
+        for (const att of attachments) {
+          await sendWhatsAppDocument(
+            att.content,
+            att.filename,
+            att.contentType,
+            `Diseño de ${data.customerName}`
+          );
+        }
+        whatsappDelivered = true;
+      } catch (waErr) {
+        console.error('WhatsApp API error:', waErr);
+        // No interrumpimos: si el email ya se envió, el pedido igualmente llegó.
+      }
+    }
+
+    const delivered = emailDelivered || whatsappDelivered;
+
+    if (!delivered) {
+      // Ningún canal server-side disponible: el cliente usará el respaldo wa.me.
+      return NextResponse.json(
+        {
+          success: false,
+          delivered: false,
+          fallback: true,
+          message:
+            'No hay un canal de envío configurado en el servidor. Se usará el respaldo de WhatsApp.',
+        },
+        { status: 200 }
+      );
+    }
+
     return NextResponse.json(
-      { success: true, message: 'Pedido enviado correctamente. Recibirás una confirmación por email.' },
+      {
+        success: true,
+        delivered: true,
+        channels: { email: emailDelivered, whatsapp: whatsappDelivered },
+        message: whatsappDelivered
+          ? 'Pedido enviado directamente al WhatsApp de la copistería con tus archivos.'
+          : 'Pedido enviado correctamente. La copistería ha recibido tu diseño y archivos.',
+      },
       { status: 200 }
     );
   } catch (error: unknown) {
