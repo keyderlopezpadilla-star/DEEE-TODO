@@ -24,25 +24,16 @@ const ADMIN_NAME = process.env.ADMIN_NAME || 'Administración DEEE TODO';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123';
 const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH || '';
 
-// Mock user database - Replace with real database in production
+// User store — en producción conectar a base de datos real (Prisma, etc.)
 const users = [
   {
     id: '1',
     email: ADMIN_EMAIL,
     name: ADMIN_NAME,
-    password: ADMIN_PASSWORD_HASH, // hash bcrypt opcional (producción)
+    password: ADMIN_PASSWORD_HASH,
     role: 'admin',
     discountPercentage: 0,
-    demoPassword: ADMIN_PASSWORD, // password en claro (dev / fallback)
-  },
-  {
-    id: '2',
-    email: 'cliente@example.com',
-    name: 'Cliente Ejemplo',
-    password: '',
-    role: 'customer',
-    discountPercentage: 10,
-    demoPassword: 'demo123',
+    demoPassword: ADMIN_PASSWORD,
   },
 ];
 

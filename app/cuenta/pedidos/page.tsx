@@ -3,12 +3,10 @@ import { redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth/auth.config';
 import MainLayout from '@/components/layout/MainLayout';
-import OrderCard from '@/components/dashboard/OrderCard';
 import { Package } from 'lucide-react';
 import Link from 'next/link';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
-import { sampleOrders } from '@/lib/data/sampleOrders';
 
 export const metadata: Metadata = {
   title: 'Mis Pedidos - DEEE TODO',
@@ -22,8 +20,9 @@ export default async function OrdersPage() {
     redirect('/auth/login?callbackUrl=/cuenta/pedidos');
   }
 
-  // In production, fetch from database/Shopify
-  const userOrders = sampleOrders.filter(order => order.userId === session.user.id);
+  // Los pedidos se gestionan desde Shopify.
+  // Aquí mostramos el estado vacío con enlace a la tienda.
+  const userOrders: any[] = [];
 
   return (
     <MainLayout showParticles={false}>
@@ -41,19 +40,11 @@ export default async function OrdersPage() {
 
         {/* Orders List */}
         {userOrders.length > 0 ? (
-          <>
-            <div className="mb-6 flex items-center justify-between">
-              <p className="text-gray-400">
-                <span className="text-neon-cyan font-semibold">{userOrders.length}</span> pedido(s) en total
-              </p>
-            </div>
-
-            <div className="space-y-4">
-              {userOrders.map((order) => (
-                <OrderCard key={order.id} order={order} />
-              ))}
-            </div>
-          </>
+          <div className="space-y-4">
+            <p className="text-gray-400">
+              <span className="text-neon-cyan font-semibold">{userOrders.length}</span> pedido(s) en total
+            </p>
+          </div>
         ) : (
           <Card>
             <div className="text-center py-16">
@@ -62,13 +53,21 @@ export default async function OrdersPage() {
                 No tienes pedidos aún
               </h2>
               <p className="text-gray-400 mb-8 max-w-md mx-auto">
-                Explora nuestra tienda y descubre productos únicos para ti o para regalar
+                Explora nuestra tienda y descubre productos únicos para ti o para regalar.
+                También puedes personalizar tu propio diseño.
               </p>
-              <Link href="/tienda">
-                <Button variant="primary" size="lg">
-                  Explorar Tienda
-                </Button>
-              </Link>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                <Link href="/tienda">
+                  <Button variant="primary" size="lg">
+                    Explorar Tienda
+                  </Button>
+                </Link>
+                <Link href="/personalizar">
+                  <Button variant="outline" size="lg">
+                    Personalizar diseño
+                  </Button>
+                </Link>
+              </div>
             </div>
           </Card>
         )}
