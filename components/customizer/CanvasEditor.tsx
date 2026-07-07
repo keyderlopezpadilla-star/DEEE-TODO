@@ -47,6 +47,7 @@ import { useCustomizerStore } from '@/lib/stores/customizerStore';
 import { removeImageBackground } from '@/lib/utils/backgroundRemoval';
 import { cn } from '@/lib/utils/cn';
 import ManualBackgroundRemover from './ManualBackgroundRemover';
+import PdfImportModal from './PdfImportModal';
 
 const FONTS = [
   'Arial',
@@ -138,6 +139,9 @@ export default function CanvasEditor() {
 
   // Quitar fondo manual
   const [manualBgSrc, setManualBgSrc] = useState<string | null>(null);
+
+  // Importar PDF
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
 
   // Exportación con debounce
   const scheduleExport = useCallback(() => {
@@ -322,9 +326,27 @@ export default function CanvasEditor() {
     imgElement.src = dataUrl;
   };
 
+  const isPdf = (file: File) =>
+    file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+
   const processFiles = (files: FileList | File[]) => {
     Array.from(files).forEach((file) => {
-      if (!file.type.startsWith('image/')) return;
+      // --- PDF: abrir el importador de páginas ---
+      if (isPdf(file)) {
+        if (file.size > 30 * 1024 * 1024) {
+          alert(`El PDF "${file.name}" excede los 30MB.`);
+          return;
+        }
+        addUploadedFile(file); // se adjunta el PDF original al pedido
+        setPdfFile(file); // abre el modal de importación
+        return;
+      }
+
+      // --- Imágenes ---
+      if (!file.type.startsWith('image/')) {
+        alert(`El archivo "${file.name}" no es una imagen ni un PDF.`);
+        return;
+      }
       if (file.size > 10 * 1024 * 1024) {
         alert(`El archivo "${file.name}" excede los 10MB.`);
         return;
@@ -894,7 +916,8 @@ export default function CanvasEditor() {
         {activeTab === 'image' && (
           <div className="space-y-3">
             <p className="text-sm text-gray-400">
-              Sube una imagen o logo. Podrás moverla, redimensionarla, rotarla, aplicar filtros y{' '}
+              Sube una imagen, logo o <span className="text-neon-cyan font-medium">documento PDF</span>.
+              Podrás moverlo, redimensionarlo, rotarlo, aplicar filtros y{' '}
               <span className="text-neon-purple font-medium">quitarle el fondo (IA o manual)</span>.
             </p>
             <button
@@ -904,10 +927,10 @@ export default function CanvasEditor() {
               className="w-full py-8 rounded-lg border-2 border-dashed border-dark-accent hover:border-neon-cyan text-gray-400 hover:text-neon-cyan transition-all flex flex-col items-center gap-2 cursor-pointer"
             >
               <ImagePlus size={32} />
-              <span className="text-sm font-medium">Haz clic o arrastra una imagen</span>
-              <span className="text-xs text-gray-500">PNG, JPG, SVG hasta 10MB</span>
+              <span className="text-sm font-medium">Haz clic o arrastra una imagen o PDF</span>
+              <span className="text-xs text-gray-500">PNG, JPG, SVG (10MB) · PDF (30MB)</span>
             </button>
-            <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" />
+            <input ref={fileInputRef} type="file" accept="image/*,application/pdf,.pdf" multiple onChange={handleImageUpload} className="hidden" />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div className="flex items-start gap-2 p-3 rounded-md bg-neon-purple/5 border border-neon-purple/20">
@@ -1014,6 +1037,15 @@ export default function CanvasEditor() {
           imageSrc={manualBgSrc}
           onApply={applyManualBackground}
           onClose={() => setManualBgSrc(null)}
+        />
+      )}
+
+      {/* Modal de importación de PDF */}
+      {pdfFile && (
+        <PdfImportModal
+          file={pdfFile}
+          onAddPage={(dataUrl) => placeImageOnCanvas(dataUrl)}
+          onClose={() => setPdfFile(null)}
         />
       )}
     </div>

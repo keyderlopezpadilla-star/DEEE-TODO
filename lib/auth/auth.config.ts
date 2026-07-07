@@ -7,22 +7,39 @@ import { compare } from 'bcryptjs';
  * For production, connect to a real database (PostgreSQL, MongoDB, etc.)
  */
 
+/**
+ * Credenciales del administrador (CEO).
+ *
+ * Se configuran mediante variables de entorno para poder cambiarlas sin tocar
+ * el código. Si no se definen, se usan las de demostración:
+ *   Email:    admin@deeetodo.com
+ *   Password: admin123
+ *
+ * Recomendado en producción definir en .env.local / Vercel:
+ *   ADMIN_EMAIL, ADMIN_PASSWORD  (o ADMIN_PASSWORD_HASH con un hash bcrypt),
+ *   ADMIN_NAME (opcional)
+ */
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'admin@deeetodo.com').toLowerCase().trim();
+const ADMIN_NAME = process.env.ADMIN_NAME || 'Administración DEEE TODO';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123';
+const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH || '';
+
 // Mock user database - Replace with real database in production
 const users = [
   {
     id: '1',
-    email: 'admin@deeetodo.com',
-    name: 'Admin DEEE TODO',
-    password: '$2a$10$placeholder', // bcrypt hash - using demo password check below
+    email: ADMIN_EMAIL,
+    name: ADMIN_NAME,
+    password: ADMIN_PASSWORD_HASH, // hash bcrypt opcional (producción)
     role: 'admin',
     discountPercentage: 0,
-    demoPassword: 'admin123',
+    demoPassword: ADMIN_PASSWORD, // password en claro (dev / fallback)
   },
   {
     id: '2',
     email: 'cliente@example.com',
     name: 'Cliente Ejemplo',
-    password: '$2a$10$placeholder',
+    password: '',
     role: 'customer',
     discountPercentage: 10,
     demoPassword: 'demo123',
@@ -42,16 +59,22 @@ export const authOptions: NextAuthOptions = {
           throw new Error('Credenciales inválidas');
         }
 
-        // Find user in database
-        const user = users.find((u) => u.email === credentials.email);
+        // Find user in database (email case-insensitive)
+        const email = credentials.email.toLowerCase().trim();
+        const user = users.find((u) => u.email === email);
 
         if (!user) {
           throw new Error('Usuario no encontrado');
         }
 
-        // Verify password
-        // In production, use: const isValid = await compare(credentials.password, user.password);
-        const isValid = credentials.password === (user as any).demoPassword;
+        // Verify password: si hay hash bcrypt configurado se usa compare(),
+        // en caso contrario se compara con la contraseña en claro (demo/fallback).
+        let isValid = false;
+        if (user.password && user.password.startsWith('$2')) {
+          isValid = await compare(credentials.password, user.password);
+        } else {
+          isValid = credentials.password === (user as any).demoPassword;
+        }
 
         if (!isValid) {
           throw new Error('Contraseña incorrecta');

@@ -28,11 +28,14 @@ export function middleware(request: NextRequest) {
     // Content Security Policy
     'Content-Security-Policy': [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://cdn.shopify.com https://www.googletagmanager.com",
+      // 'blob:' permite los workers del recorte con IA y del lector de PDF
+      "script-src 'self' 'unsafe-eval' 'unsafe-inline' blob: https://cdn.shopify.com https://www.googletagmanager.com",
+      "worker-src 'self' blob:",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "img-src 'self' data: https: blob:",
       "font-src 'self' data: https://fonts.gstatic.com",
-      "connect-src 'self' https://*.shopify.com https://www.google-analytics.com",
+      // staticimgly.com / imgly / unpkg / jsdelivr: descarga del modelo de IA para quitar fondo
+      "connect-src 'self' blob: data: https://*.shopify.com https://www.google-analytics.com https://staticimgly.com https://*.imgly.com https://cdn.jsdelivr.net https://unpkg.com",
       "frame-src 'self' https://www.google.com",
       "object-src 'none'",
       "base-uri 'self'",
