@@ -160,7 +160,20 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
             {/* Checkout Button */}
             {checkoutUrl && (
               <a
-                href={checkoutUrl}
+                href={(() => {
+                  // Reescribe la URL de checkout para usar el subdominio personalizado
+                  const customDomain = process.env.NEXT_PUBLIC_SHOPIFY_CHECKOUT_DOMAIN;
+                  if (customDomain && checkoutUrl) {
+                    try {
+                      const url = new URL(checkoutUrl);
+                      url.hostname = customDomain;
+                      return url.toString();
+                    } catch {
+                      return checkoutUrl;
+                    }
+                  }
+                  return checkoutUrl;
+                })()}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="block"
