@@ -9,7 +9,6 @@ import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import { User, Package, Settings, Gift } from 'lucide-react';
 import Link from 'next/link';
-import { sampleOrders } from '@/lib/data/sampleOrders';
 
 export const metadata: Metadata = {
   title: 'Mi Cuenta - DEEE TODO',
@@ -23,13 +22,12 @@ export default async function AccountPage() {
     redirect('/auth/login?callbackUrl=/cuenta');
   }
 
-  // In production, fetch user's orders from database/Shopify
-  const userOrders = sampleOrders.filter(order => order.userId === session.user.id);
+  // Los pedidos se gestionan desde Shopify
+  const userOrders: any[] = [];
   const recentOrders = userOrders.slice(0, 3);
-  
-  // Calculate stats
-  const totalSpent = userOrders.reduce((sum, order) => sum + order.total, 0);
-  const totalDiscount = userOrders.reduce((sum, order) => sum + order.discount, 0);
+
+  const totalSpent = 0;
+  const totalDiscount = 0;
 
   return (
     <MainLayout showParticles={false}>

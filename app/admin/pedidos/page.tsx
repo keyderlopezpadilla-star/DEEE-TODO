@@ -2,166 +2,68 @@ import { Metadata } from 'next';
 import { requireAdmin } from '@/lib/utils/adminAuth';
 import AdminLayout from '@/components/admin/AdminLayout';
 import Card from '@/components/ui/Card';
-import { Package, Search, Eye, Truck, CheckCircle, Clock, XCircle } from 'lucide-react';
-import { sampleOrders } from '@/lib/data/sampleOrders';
+import { Package, ExternalLink } from 'lucide-react';
+import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: 'Gestión de Pedidos - Admin - DEEE TODO',
   description: 'Gestiona todos los pedidos de la tienda',
 };
 
-const statusConfig: Record<string, { label: string; color: string; bgColor: string }> = {
-  pending: { label: 'Pendiente', color: 'text-yellow-500', bgColor: 'bg-yellow-500/10' },
-  processing: { label: 'En proceso', color: 'text-blue-500', bgColor: 'bg-blue-500/10' },
-  shipped: { label: 'Enviado', color: 'text-neon-cyan', bgColor: 'bg-neon-cyan/10' },
-  delivered: { label: 'Entregado', color: 'text-green-500', bgColor: 'bg-green-500/10' },
-  cancelled: { label: 'Cancelado', color: 'text-red-500', bgColor: 'bg-red-500/10' },
-};
-
 export default async function OrdersManagementPage() {
   await requireAdmin();
 
-  const totalRevenue = sampleOrders.reduce((sum, o) => sum + o.total, 0);
-
   return (
     <AdminLayout>
-      <div className="max-w-7xl">
+      <div className="max-w-5xl">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-4xl font-bold mb-2">Gestión de Pedidos</h1>
-            <p className="text-gray-400">
-              {sampleOrders.length} pedidos • Ingresos: {totalRevenue.toFixed(2)}€
-            </p>
-          </div>
+        <div className="mb-8">
+          <h1 className="text-4xl font-bold mb-2">Gestión de Pedidos</h1>
+          <p className="text-gray-400">
+            Los pedidos de la tienda se gestionan directamente desde Shopify.
+          </p>
         </div>
 
-        {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          <Card>
-            <div className="flex items-center space-x-3">
-              <Clock className="text-yellow-500" size={24} />
-              <div>
-                <p className="text-2xl font-bold">{sampleOrders.filter(o => o.status === 'pending').length}</p>
-                <p className="text-xs text-gray-400">Pendientes</p>
-              </div>
-            </div>
-          </Card>
-          <Card>
-            <div className="flex items-center space-x-3">
-              <Package className="text-blue-500" size={24} />
-              <div>
-                <p className="text-2xl font-bold">{sampleOrders.filter(o => o.status === 'processing').length}</p>
-                <p className="text-xs text-gray-400">En proceso</p>
-              </div>
-            </div>
-          </Card>
-          <Card>
-            <div className="flex items-center space-x-3">
-              <Truck className="text-neon-cyan" size={24} />
-              <div>
-                <p className="text-2xl font-bold">{sampleOrders.filter(o => o.status === 'shipped').length}</p>
-                <p className="text-xs text-gray-400">Enviados</p>
-              </div>
-            </div>
-          </Card>
-          <Card>
-            <div className="flex items-center space-x-3">
-              <CheckCircle className="text-green-500" size={24} />
-              <div>
-                <p className="text-2xl font-bold">{sampleOrders.filter(o => o.status === 'delivered').length}</p>
-                <p className="text-xs text-gray-400">Entregados</p>
-              </div>
-            </div>
-          </Card>
-        </div>
-
-        {/* Search */}
-        <Card className="mb-6">
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="flex-1 relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={20} />
-              <input
-                type="text"
-                placeholder="Buscar por número de pedido, cliente..."
-                className="w-full pl-12 pr-4 py-3 rounded-lg bg-dark-lighter border border-dark-accent text-foreground placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-neon-cyan focus:border-transparent"
-              />
-            </div>
-            <select className="px-4 py-3 rounded-lg bg-dark-lighter border border-dark-accent text-foreground focus:outline-none focus:ring-2 focus:ring-neon-cyan">
-              <option value="">Todos los estados</option>
-              <option value="pending">Pendiente</option>
-              <option value="processing">En proceso</option>
-              <option value="shipped">Enviado</option>
-              <option value="delivered">Entregado</option>
-              <option value="cancelled">Cancelado</option>
-            </select>
+        {/* Info Card */}
+        <Card className="text-center py-16">
+          <Package size={64} className="mx-auto text-gray-600 mb-6" />
+          <h2 className="text-2xl font-bold mb-3">Pedidos en Shopify</h2>
+          <p className="text-gray-400 mb-8 max-w-lg mx-auto">
+            Todos los pedidos realizados a través de la tienda (carrito + checkout) aparecen
+            directamente en tu panel de administración de Shopify, donde puedes gestionarlos,
+            cambiar su estado y ver los detalles de pago y envío.
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <a
+              href="https://deeetodo.myshopify.com/admin/orders"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-neon-cyan text-dark font-semibold hover:bg-neon-cyan/90 transition-all"
+            >
+              <ExternalLink size={18} />
+              Ver pedidos en Shopify
+            </a>
+            <Link
+              href="/admin"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-lg border border-dark-accent text-gray-400 hover:text-foreground hover:border-gray-500 font-medium transition-all"
+            >
+              ← Volver al Dashboard
+            </Link>
           </div>
         </Card>
 
-        {/* Orders Table */}
-        <Card>
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-white/10">
-                  <th className="text-left py-4 px-4 text-sm font-semibold text-gray-400">Pedido</th>
-                  <th className="text-left py-4 px-4 text-sm font-semibold text-gray-400">Cliente</th>
-                  <th className="text-left py-4 px-4 text-sm font-semibold text-gray-400">Productos</th>
-                  <th className="text-left py-4 px-4 text-sm font-semibold text-gray-400">Total</th>
-                  <th className="text-left py-4 px-4 text-sm font-semibold text-gray-400">Estado</th>
-                  <th className="text-left py-4 px-4 text-sm font-semibold text-gray-400">Fecha</th>
-                  <th className="text-right py-4 px-4 text-sm font-semibold text-gray-400">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sampleOrders.map((order) => {
-                  const status = statusConfig[order.status];
-                  return (
-                    <tr
-                      key={order.id}
-                      className="border-b border-white/5 hover:bg-dark-lighter transition-colors"
-                    >
-                      <td className="py-4 px-4">
-                        <p className="font-semibold text-neon-cyan">#{order.orderNumber}</p>
-                      </td>
-                      <td className="py-4 px-4">
-                        <p className="font-medium">{order.shippingAddress.name}</p>
-                        <p className="text-xs text-gray-400">{order.shippingAddress.city}</p>
-                      </td>
-                      <td className="py-4 px-4">
-                        <p className="text-sm">{order.items.length} artículo(s)</p>
-                        <p className="text-xs text-gray-400 truncate max-w-[150px]">
-                          {order.items.map(i => i.title).join(', ')}
-                        </p>
-                      </td>
-                      <td className="py-4 px-4">
-                        <span className="font-bold text-green-500">{order.total.toFixed(2)}€</span>
-                      </td>
-                      <td className="py-4 px-4">
-                        <span className={`px-3 py-1 rounded-full text-xs font-semibold ${status.bgColor} ${status.color}`}>
-                          {status.label}
-                        </span>
-                      </td>
-                      <td className="py-4 px-4">
-                        <span className="text-sm text-gray-400">
-                          {new Date(order.createdAt).toLocaleDateString('es-ES')}
-                        </span>
-                      </td>
-                      <td className="py-4 px-4">
-                        <div className="flex items-center justify-end space-x-2">
-                          <button
-                            className="p-2 hover:bg-neon-cyan/10 rounded-lg transition-colors group"
-                            aria-label="Ver pedido"
-                          >
-                            <Eye className="text-gray-400 group-hover:text-neon-cyan" size={16} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+        {/* Personalizador orders info */}
+        <Card className="mt-6">
+          <div className="flex items-start gap-4 p-2">
+            <Package size={24} className="text-neon-pink flex-shrink-0 mt-1" />
+            <div>
+              <h3 className="font-semibold mb-1">Pedidos del personalizador</h3>
+              <p className="text-sm text-gray-400">
+                Los pedidos realizados desde el editor &quot;Editar tu copia&quot; llegan a tu email
+                ({process.env.ORDER_EMAIL_TO || 'info@deeetodo.com'}) con el diseño y archivos adjuntos.
+                {process.env.WHATSAPP_TOKEN ? ' También se envían por WhatsApp.' : ''}
+              </p>
+            </div>
           </div>
         </Card>
       </div>

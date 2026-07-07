@@ -1,13 +1,13 @@
-'use client';
-
 import { ShoppingBag, ArrowRight, Star, Truck, Shield } from 'lucide-react';
 import Card from '../ui/Card';
 import Button from '../ui/Button';
 import Link from 'next/link';
-import { sampleProducts } from '@/lib/data/sampleProducts';
+import Image from 'next/image';
+import { getProducts } from '@/lib/api/shopify';
 
-export default function ShopPreview() {
-  const featuredProducts = sampleProducts.slice(0, 4);
+export default async function ShopPreview() {
+  const allProducts = await getProducts(4);
+  const featuredProducts = allProducts?.slice(0, 4) || [];
 
   return (
     <section className="py-24 relative overflow-hidden">
@@ -27,7 +27,7 @@ export default function ShopPreview() {
               <span className="text-neon-pink">24/7</span>
             </h2>
             <p className="text-lg text-gray-400 max-w-xl">
-              Compra desde casa y recibe tu pedido personalizado en 24-48 horas. 
+              Compra desde casa y recibe tu pedido personalizado en 24-48 horas.
               Todos nuestros productos con la misma calidad profesional.
             </p>
           </div>
@@ -40,45 +40,67 @@ export default function ShopPreview() {
         </div>
 
         {/* Products Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
-          {featuredProducts.map((product) => (
-            <Link href="/tienda" key={product.id}>
-              <Card hover neonBorder="cyan" className="group h-full">
-                {/* Product Image Placeholder */}
-                <div className="aspect-square mb-4 rounded-lg bg-gradient-to-br from-dark-lighter to-dark-accent flex items-center justify-center overflow-hidden relative">
-                  <ShoppingBag className="text-gray-600 group-hover:text-neon-cyan transition-colors" size={48} />
-                  {product.compareAtPrice && (
-                    <span className="absolute top-2 left-2 bg-neon-pink text-white text-xs font-bold px-2 py-1 rounded-full">
-                      Oferta
-                    </span>
-                  )}
-                </div>
-
-                {/* Product Info */}
-                <div className="space-y-2">
-                  {product.category && (
-                    <span className="text-xs text-neon-cyan font-medium uppercase tracking-wide">
-                      {product.category}
-                    </span>
-                  )}
-                  <h3 className="font-semibold text-sm line-clamp-2 group-hover:text-neon-cyan transition-colors">
-                    {product.title}
-                  </h3>
-                  <div className="flex items-center gap-2">
-                    <span className="text-lg font-bold text-neon-cyan">
-                      {product.price.toFixed(2)}€
-                    </span>
+        {featuredProducts.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
+            {featuredProducts.map((product: any) => (
+              <Link href="/tienda" key={product.id}>
+                <Card hover neonBorder="cyan" className="group h-full">
+                  {/* Product Image */}
+                  <div className="aspect-square mb-4 rounded-lg bg-gradient-to-br from-dark-lighter to-dark-accent flex items-center justify-center overflow-hidden relative">
+                    {product.images?.[0]?.url ? (
+                      <Image
+                        src={product.images[0].url}
+                        alt={product.images[0].altText || product.title}
+                        fill
+                        className="object-cover group-hover:scale-110 transition-transform duration-300"
+                      />
+                    ) : (
+                      <ShoppingBag className="text-gray-600 group-hover:text-neon-cyan transition-colors" size={48} />
+                    )}
                     {product.compareAtPrice && (
-                      <span className="text-sm text-gray-500 line-through">
-                        {product.compareAtPrice.toFixed(2)}€
+                      <span className="absolute top-2 left-2 bg-neon-pink text-white text-xs font-bold px-2 py-1 rounded-full">
+                        Oferta
                       </span>
                     )}
                   </div>
-                </div>
-              </Card>
+
+                  {/* Product Info */}
+                  <div className="space-y-2">
+                    {product.category && (
+                      <span className="text-xs text-neon-cyan font-medium uppercase tracking-wide">
+                        {product.category}
+                      </span>
+                    )}
+                    <h3 className="font-semibold text-sm line-clamp-2 group-hover:text-neon-cyan transition-colors">
+                      {product.title}
+                    </h3>
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg font-bold text-neon-cyan">
+                        {product.price.toFixed(2)}€
+                      </span>
+                      {product.compareAtPrice && (
+                        <span className="text-sm text-gray-500 line-through">
+                          {product.compareAtPrice.toFixed(2)}€
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <div className="glass rounded-xl p-12 text-center mb-16">
+            <ShoppingBag size={48} className="mx-auto text-gray-600 mb-4" />
+            <p className="text-gray-400 mb-4">Productos disponibles pronto</p>
+            <Link
+              href="/personalizar"
+              className="text-neon-cyan hover:text-neon-pink text-sm font-medium transition-colors"
+            >
+              Mientras tanto, personaliza tu propio diseño →
             </Link>
-          ))}
-        </div>
+          </div>
+        )}
 
         {/* Trust Badges */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

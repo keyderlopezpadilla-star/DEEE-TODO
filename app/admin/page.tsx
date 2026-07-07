@@ -11,7 +11,6 @@ import {
   Clock,
   AlertCircle
 } from 'lucide-react';
-import { sampleOrders } from '@/lib/data/sampleOrders';
 
 export const metadata: Metadata = {
   title: 'Admin Dashboard - DEEE TODO',
@@ -21,19 +20,16 @@ export const metadata: Metadata = {
 export default async function AdminDashboard() {
   await requireAdmin();
 
-  // In production, fetch real data from database
+  // Los pedidos de la tienda se gestionan desde el admin de Shopify.
+  // Aquí mostramos estadísticas básicas; en producción conectar con Shopify Admin API.
   const stats = {
-    totalUsers: 25,
-    totalOrders: sampleOrders.length,
-    revenue: sampleOrders.reduce((sum, order) => sum + order.total, 0),
-    pendingOrders: sampleOrders.filter(o => o.status === 'pending').length,
+    totalUsers: 0,
+    totalOrders: 0,
+    revenue: 0,
+    pendingOrders: 0,
   };
 
-  const recentActivity = [
-    { id: 1, type: 'order', message: 'Nuevo pedido #DEEE-2024-1003', time: '5 min ago' },
-    { id: 2, type: 'user', message: 'Nuevo usuario registrado', time: '1 hora ago' },
-    { id: 3, type: 'order', message: 'Pedido #DEEE-2024-1002 enviado', time: '2 horas ago' },
-  ];
+  const recentActivity: { id: number; type: string; message: string; time: string }[] = [];
 
   return (
     <AdminLayout>
