@@ -35,7 +35,7 @@ export function middleware(request: NextRequest) {
       "img-src 'self' data: https: blob:",
       "font-src 'self' data: https://fonts.gstatic.com",
       // staticimgly.com / imgly / unpkg / jsdelivr: descarga del modelo de IA para quitar fondo
-      "connect-src 'self' blob: data: https://*.shopify.com https://www.google-analytics.com https://staticimgly.com https://*.imgly.com https://cdn.jsdelivr.net https://unpkg.com",
+      "connect-src 'self' blob: data: https://*.shopify.com https://www.google-analytics.com https://staticimgly.com https://*.imgly.com https://cdn.jsdelivr.net https://unpkg.com https://tienda.deeetodo.com",
       "frame-src 'self' https://www.google.com",
       "object-src 'none'",
       "base-uri 'self'",
