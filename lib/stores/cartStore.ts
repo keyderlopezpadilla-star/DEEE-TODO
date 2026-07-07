@@ -1,6 +1,12 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { createCart, addToCart, removeFromCart, updateCart, getCart } from '../api/shopify';
+import {
+  createCartClient,
+  addToCartClient,
+  removeFromCartClient,
+  updateCartClient,
+  getCartClient,
+} from '../api/shopifyClient';
 
 interface CartItem {
   id: string;
@@ -48,7 +54,7 @@ export const useCartStore = create<CartState>()(
         if (cartId) {
           // Try to fetch existing cart
           try {
-            const cart = await getCart(cartId);
+            const cart = await getCartClient(cartId);
             
             if (cart) {
               set({
@@ -75,7 +81,7 @@ export const useCartStore = create<CartState>()(
 
         // Create new cart if none exists
         try {
-          const cart = await createCart();
+          const cart = await createCartClient();
           set({
             cartId: cart.id,
             checkoutUrl: cart.checkoutUrl,
@@ -97,13 +103,13 @@ export const useCartStore = create<CartState>()(
 
           // Create cart if it doesn't exist
           if (!cartId) {
-            const cart = await createCart();
+            const cart = await createCartClient();
             cartId = cart.id;
             set({ cartId, checkoutUrl: cart.checkoutUrl });
           }
 
           // Add item to Shopify cart
-          const cart = await addToCart(cartId!, [
+          const cart = await addToCartClient(cartId!, [
             {
               merchandiseId: item.variantId,
               quantity: item.quantity,
@@ -146,7 +152,7 @@ export const useCartStore = create<CartState>()(
             throw new Error('No cart found');
           }
 
-          const cart = await removeFromCart(cartId, [lineId]);
+          const cart = await removeFromCartClient(cartId, [lineId]);
 
           set({
             items: cart.lines.edges.map((edge: any) => ({
@@ -186,7 +192,7 @@ export const useCartStore = create<CartState>()(
             throw new Error('No cart found');
           }
 
-          const cart = await updateCart(cartId, [{ id: lineId, quantity }]);
+          const cart = await updateCartClient(cartId, [{ id: lineId, quantity }]);
 
           set({
             totalQuantity: cart.totalQuantity,
@@ -225,7 +231,7 @@ export const useCartStore = create<CartState>()(
         if (!cartId) return;
 
         try {
-          const cart = await getCart(cartId);
+          const cart = await getCartClient(cartId);
           
           if (cart) {
             set({
