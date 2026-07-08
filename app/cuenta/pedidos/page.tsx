@@ -7,6 +7,7 @@ import { Package } from 'lucide-react';
 import Link from 'next/link';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
+import { STORE_URL } from '@/lib/config';
 
 export const metadata: Metadata = {
   title: 'Mis Pedidos - DEEE TODO',
@@ -57,11 +58,11 @@ export default async function OrdersPage() {
                 También puedes personalizar tu propio diseño.
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                <Link href="/tienda">
+                <a href={STORE_URL} target="_blank" rel="noopener noreferrer">
                   <Button variant="primary" size="lg">
                     Explorar Tienda
                   </Button>
-                </Link>
+                </a>
                 <Link href="/personalizar">
                   <Button variant="outline" size="lg">
                     Personalizar diseño

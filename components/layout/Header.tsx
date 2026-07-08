@@ -2,21 +2,17 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Menu, X, ShoppingCart, User, Search } from 'lucide-react';
+import { Menu, X, User, Store } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
-import { useCartStore } from '@/lib/stores/cartStore';
-import CartDrawer from '../ui/CartDrawer';
+import { STORE_URL } from '@/lib/config';
 import { useSession, signOut } from 'next-auth/react';
 
 export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isCartOpen, setIsCartOpen] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
-  
+
   const { data: session } = useSession();
-  const totalQuantity = useCartStore((state) => state.totalQuantity);
-  const initializeCart = useCartStore((state) => state.initializeCart);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -27,17 +23,13 @@ export default function Header() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  useEffect(() => {
-    initializeCart();
-  }, [initializeCart]);
-
   const navigation = [
-    { name: 'Inicio', href: '/' },
-    { name: 'Tienda', href: '/tienda' },
-    { name: 'Envía tu copia', href: '/personalizar' },
-    { name: 'Servicios', href: '/servicios' },
-    { name: 'Presupuesto', href: '/presupuesto' },
-    { name: 'Contacto', href: '/contacto' },
+    { name: 'Inicio', href: '/', external: false },
+    { name: 'Tienda', href: STORE_URL, external: true },
+    { name: 'Envía tu copia', href: '/personalizar', external: false },
+    { name: 'Servicios', href: '/servicios', external: false },
+    { name: 'Presupuesto', href: '/presupuesto', external: false },
+    { name: 'Contacto', href: '/contacto', external: false },
   ];
 
   return (
@@ -61,42 +53,41 @@ export default function Header() {
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-8">
-            {navigation.map((item) => (
-              <Link
-                key={item.name}
-                href={item.href}
-                className="text-foreground hover:text-neon-cyan transition-colors duration-200 font-medium"
-              >
-                {item.name}
-              </Link>
-            ))}
+            {navigation.map((item) =>
+              item.external ? (
+                <a
+                  key={item.name}
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-foreground hover:text-neon-cyan transition-colors duration-200 font-medium"
+                >
+                  {item.name}
+                </a>
+              ) : (
+                <Link
+                  key={item.name}
+                  href={item.href}
+                  className="text-foreground hover:text-neon-cyan transition-colors duration-200 font-medium"
+                >
+                  {item.name}
+                </Link>
+              )
+            )}
           </div>
 
           {/* Right Actions */}
           <div className="flex items-center space-x-4">
-            <button
-              className="p-2 hover:text-neon-cyan transition-colors"
-              aria-label="Buscar"
+            {/* Botón directo a la tienda */}
+            <a
+              href={STORE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-neon-pink text-white text-sm font-semibold hover:bg-neon-pink/90 transition-all shadow-lg shadow-neon-pink/30"
             >
-              <Search size={20} />
-            </button>
-
-            <Link
-              href="/carrito"
-              onClick={(e) => {
-                e.preventDefault();
-                setIsCartOpen(true);
-              }}
-              className="p-2 hover:text-neon-cyan transition-colors relative"
-              aria-label="Carrito"
-            >
-              <ShoppingCart size={20} />
-              {totalQuantity > 0 && (
-                <span className="absolute -top-1 -right-1 bg-neon-pink text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold">
-                  {totalQuantity}
-                </span>
-              )}
-            </Link>
+              <Store size={18} />
+              Ir a la tienda
+            </a>
 
             <div className="relative">
               {session ? (
@@ -118,13 +109,6 @@ export default function Header() {
                         onClick={() => setShowUserMenu(false)}
                       >
                         Mi Cuenta
-                      </Link>
-                      <Link
-                        href="/cuenta/pedidos"
-                        className="block px-4 py-2 hover:bg-dark-lighter transition-colors"
-                        onClick={() => setShowUserMenu(false)}
-                      >
-                        Mis Pedidos
                       </Link>
                       {session.user.role === 'admin' && (
                         <Link
@@ -173,22 +157,42 @@ export default function Header() {
         {/* Mobile Menu */}
         {isMobileMenuOpen && (
           <div className="md:hidden mt-4 glass rounded-lg p-4 space-y-3">
-            {navigation.map((item) => (
-              <Link
-                key={item.name}
-                href={item.href}
-                className="block py-2 text-foreground hover:text-neon-cyan transition-colors duration-200 font-medium"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                {item.name}
-              </Link>
-            ))}
+            {navigation.map((item) =>
+              item.external ? (
+                <a
+                  key={item.name}
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block py-2 text-foreground hover:text-neon-cyan transition-colors duration-200 font-medium"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  {item.name}
+                </a>
+              ) : (
+                <Link
+                  key={item.name}
+                  href={item.href}
+                  className="block py-2 text-foreground hover:text-neon-cyan transition-colors duration-200 font-medium"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  {item.name}
+                </Link>
+              )
+            )}
+            <a
+              href={STORE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2 py-2.5 rounded-lg bg-neon-pink text-white font-semibold"
+              onClick={() => setIsMobileMenuOpen(false)}
+            >
+              <Store size={18} />
+              Ir a la tienda
+            </a>
           </div>
         )}
       </nav>
-
-      {/* Cart Drawer */}
-      <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
     </header>
   );
 }
