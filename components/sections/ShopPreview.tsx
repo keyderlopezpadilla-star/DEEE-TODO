@@ -1,9 +1,9 @@
 import { ShoppingBag, ArrowRight, Star, Truck, Shield } from 'lucide-react';
 import Card from '../ui/Card';
 import Button from '../ui/Button';
-import Link from 'next/link';
 import Image from 'next/image';
 import { getProducts } from '@/lib/api/shopify';
+import { STORE_URL, storeProductUrl } from '@/lib/config';
 
 export default async function ShopPreview() {
   const allProducts = await getProducts(4);
@@ -31,19 +31,24 @@ export default async function ShopPreview() {
               Todos nuestros productos con la misma calidad profesional.
             </p>
           </div>
-          <Link href="/tienda">
+          <a href={STORE_URL} target="_blank" rel="noopener noreferrer">
             <Button variant="outline" className="group whitespace-nowrap">
               Ver toda la tienda
               <ArrowRight className="ml-2 group-hover:translate-x-1 transition-transform" size={18} />
             </Button>
-          </Link>
+          </a>
         </div>
 
         {/* Products Grid */}
         {featuredProducts.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
             {featuredProducts.map((product: any) => (
-              <Link href="/tienda" key={product.id}>
+              <a
+                href={storeProductUrl(product.handle)}
+                target="_blank"
+                rel="noopener noreferrer"
+                key={product.id}
+              >
                 <Card hover neonBorder="cyan" className="group h-full">
                   {/* Product Image */}
                   <div className="aspect-square mb-4 rounded-lg bg-gradient-to-br from-dark-lighter to-dark-accent flex items-center justify-center overflow-hidden relative">
@@ -86,19 +91,19 @@ export default async function ShopPreview() {
                     </div>
                   </div>
                 </Card>
-              </Link>
+              </a>
             ))}
           </div>
         ) : (
           <div className="glass rounded-xl p-12 text-center mb-16">
             <ShoppingBag size={48} className="mx-auto text-gray-600 mb-4" />
             <p className="text-gray-400 mb-4">Productos disponibles pronto</p>
-            <Link
+            <a
               href="/personalizar"
               className="text-neon-cyan hover:text-neon-pink text-sm font-medium transition-colors"
             >
               Mientras tanto, personaliza tu propio diseño →
-            </Link>
+            </a>
           </div>
         )}
 

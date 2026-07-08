@@ -4,6 +4,7 @@ import { ArrowRight, Printer } from 'lucide-react';
 import Button from '../ui/Button';
 import Link from 'next/link';
 import RotatingSlogan from '../ui/RotatingSlogan';
+import { STORE_URL } from '@/lib/config';
 
 const FUN_SLOGANS = [
   'lo imprimimos 🖨️',
@@ -92,11 +93,11 @@ export default function HeroSection() {
                 <ArrowRight className="ml-2 group-hover:translate-x-1 transition-transform" size={20} />
               </Button>
             </Link>
-            <Link href="/tienda">
+            <a href={STORE_URL} target="_blank" rel="noopener noreferrer">
               <Button size="lg" variant="outline">
                 Curiosear la tienda
               </Button>
-            </Link>
+            </a>
           </div>
 
           {/* Stats con tono cercano */}

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { MapPin, Phone, Clock, Mail, Globe, Lock } from 'lucide-react';
+import { STORE_URL } from '@/lib/config';
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
@@ -111,9 +112,14 @@ export default function Footer() {
             <h3 className="text-lg font-semibold mb-4 text-neon-cyan">Enlaces</h3>
             <ul className="space-y-2 text-gray-400">
               <li>
-                <Link href="/tienda" className="hover:text-neon-cyan transition-colors">
+                <a
+                  href={STORE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-neon-cyan transition-colors"
+                >
                   Tienda Online
-                </Link>
+                </a>
               </li>
               <li>
                 <Link href="/servicios" className="hover:text-neon-cyan transition-colors">

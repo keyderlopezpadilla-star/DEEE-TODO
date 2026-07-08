@@ -9,6 +9,7 @@ import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import { User, Package, Settings, Gift } from 'lucide-react';
 import Link from 'next/link';
+import { STORE_URL } from '@/lib/config';
 
 export const metadata: Metadata = {
   title: 'Mi Cuenta - DEEE TODO',
@@ -104,7 +105,7 @@ export default async function AccountPage() {
                 </Card>
               </Link>
 
-              <Link href="/tienda">
+              <a href={STORE_URL} target="_blank" rel="noopener noreferrer">
                 <Card hover className="group">
                   <div className="flex items-center space-x-3">
                     <Gift className="text-neon-cyan group-hover:text-neon-pink transition-colors" size={24} />
@@ -114,7 +115,7 @@ export default async function AccountPage() {
                     </div>
                   </div>
                 </Card>
-              </Link>
+              </a>
 
               <Card className="bg-neon-cyan/10 border-neon-cyan/30">
                 <div className="text-center">
@@ -168,11 +169,11 @@ export default async function AccountPage() {
                   <p className="text-gray-400 mb-6">
                     Explora nuestra tienda y realiza tu primer pedido
                   </p>
-                  <Link href="/tienda">
+                  <a href={STORE_URL} target="_blank" rel="noopener noreferrer">
                     <Button variant="primary">
                       Ir a la tienda
                     </Button>
-                  </Link>
+                  </a>
                 </div>
               </Card>
             )}
