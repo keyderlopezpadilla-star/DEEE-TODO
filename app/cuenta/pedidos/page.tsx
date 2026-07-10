@@ -58,7 +58,7 @@ export default async function OrdersPage() {
                 También puedes personalizar tu propio diseño.
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                <a href={STORE_URL} target="_blank" rel="noopener noreferrer">
+                <a href={STORE_URL}>
                   <Button variant="primary" size="lg">
                     Explorar Tienda
                   </Button>

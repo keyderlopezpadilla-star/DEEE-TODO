@@ -93,7 +93,7 @@ export default function HeroSection() {
                 <ArrowRight className="ml-2 group-hover:translate-x-1 transition-transform" size={20} />
               </Button>
             </Link>
-            <a href={STORE_URL} target="_blank" rel="noopener noreferrer">
+            <a href={STORE_URL}>
               <Button size="lg" variant="outline">
                 Curiosear la tienda
               </Button>

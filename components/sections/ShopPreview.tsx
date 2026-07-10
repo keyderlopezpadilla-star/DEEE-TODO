@@ -31,7 +31,7 @@ export default async function ShopPreview() {
               Todos nuestros productos con la misma calidad profesional.
             </p>
           </div>
-          <a href={STORE_URL} target="_blank" rel="noopener noreferrer">
+          <a href={STORE_URL}>
             <Button variant="outline" className="group whitespace-nowrap">
               Ver toda la tienda
               <ArrowRight className="ml-2 group-hover:translate-x-1 transition-transform" size={18} />
@@ -43,12 +43,7 @@ export default async function ShopPreview() {
         {featuredProducts.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
             {featuredProducts.map((product: any) => (
-              <a
-                href={storeProductUrl(product.handle)}
-                target="_blank"
-                rel="noopener noreferrer"
-                key={product.id}
-              >
+              <a href={storeProductUrl(product.handle)} key={product.id}>
                 <Card hover neonBorder="cyan" className="group h-full">
                   {/* Product Image */}
                   <div className="aspect-square mb-4 rounded-lg bg-gradient-to-br from-dark-lighter to-dark-accent flex items-center justify-center overflow-hidden relative">

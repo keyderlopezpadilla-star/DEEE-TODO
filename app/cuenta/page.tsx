@@ -105,7 +105,7 @@ export default async function AccountPage() {
                 </Card>
               </Link>
 
-              <a href={STORE_URL} target="_blank" rel="noopener noreferrer">
+              <a href={STORE_URL}>
                 <Card hover className="group">
                   <div className="flex items-center space-x-3">
                     <Gift className="text-neon-cyan group-hover:text-neon-pink transition-colors" size={24} />
@@ -169,7 +169,7 @@ export default async function AccountPage() {
                   <p className="text-gray-400 mb-6">
                     Explora nuestra tienda y realiza tu primer pedido
                   </p>
-                  <a href={STORE_URL} target="_blank" rel="noopener noreferrer">
+                  <a href={STORE_URL}>
                     <Button variant="primary">
                       Ir a la tienda
                     </Button>
