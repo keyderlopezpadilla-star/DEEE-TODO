@@ -114,8 +114,6 @@ export default function Footer() {
               <li>
                 <a
                   href={STORE_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className="hover:text-neon-cyan transition-colors"
                 >
                   Tienda Online

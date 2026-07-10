@@ -81,8 +81,6 @@ export default function Header() {
             {/* Botón directo a la tienda */}
             <a
               href={STORE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
               className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-neon-pink text-white text-sm font-semibold hover:bg-neon-pink/90 transition-all shadow-lg shadow-neon-pink/30"
             >
               <Store size={18} />
@@ -182,8 +180,6 @@ export default function Header() {
             )}
             <a
               href={STORE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
               className="flex items-center justify-center gap-2 py-2.5 rounded-lg bg-neon-pink text-white font-semibold"
               onClick={() => setIsMobileMenuOpen(false)}
             >
