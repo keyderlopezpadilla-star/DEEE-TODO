@@ -58,8 +58,6 @@ export default function Header() {
                 <a
                   key={item.name}
                   href={item.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className="text-foreground hover:text-neon-cyan transition-colors duration-200 font-medium"
                 >
                   {item.name}
@@ -160,8 +158,6 @@ export default function Header() {
                 <a
                   key={item.name}
                   href={item.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className="block py-2 text-foreground hover:text-neon-cyan transition-colors duration-200 font-medium"
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
