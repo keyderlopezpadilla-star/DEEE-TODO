@@ -45,28 +45,44 @@ git push origin main
 En el dashboard de Vercel, ve a **Settings** → **Environment Variables** y añade:
 
 ```env
-# Shopify
-NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN=tu-tienda.myshopify.com
-NEXT_PUBLIC_SHOPIFY_STOREFRONT_ACCESS_TOKEN=shpat_xxxxx
+# --- OBLIGATORIAS ---
 
-# NextAuth
-NEXTAUTH_URL=https://tu-dominio.vercel.app
+# NextAuth (genera el secret con: openssl rand -base64 32)
+NEXTAUTH_URL=https://deeetodo.com
 NEXTAUTH_SECRET=tu_secret_produccion_aqui
 
-# Base de Datos
-DATABASE_URL=postgresql://user:pass@host:5432/db
+# Acceso admin/CEO (panel /admin) — cambia la contraseña
+ADMIN_EMAIL=admin@deeetodo.com
+ADMIN_PASSWORD=tu_contrasena_segura
 
-# Google Sheets
-GOOGLE_SHEETS_CLIENT_EMAIL=service@project.iam.gserviceaccount.com
-GOOGLE_SHEETS_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
-GOOGLE_SHEETS_SPREADSHEET_ID=1ABC123xyz
+# Shopify Storefront API (privada, server-side, SIN NEXT_PUBLIC_)
+# Muestra los productos destacados de la portada
+SHOPIFY_STORE_DOMAIN=deeetodo.myshopify.com
+SHOPIFY_STOREFRONT_TOKEN=shpat_tu_token_storefront
 
-# Site Config
-NEXT_PUBLIC_SITE_URL=https://tu-dominio.vercel.app
-NEXT_PUBLIC_SITE_NAME="DEEE TODO"
+# URL de la tienda (subdominio con el storefront nativo de Shopify)
+NEXT_PUBLIC_STORE_URL=https://tienda.deeetodo.com
+
+# --- OPCIONALES ---
+
+# Envío de pedidos del personalizador por email
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=tu-email@gmail.com
+SMTP_PASS=tu-app-password
+ORDER_EMAIL_TO=info@deeetodo.com
+
+# Panel admin con datos reales de Shopify (pedidos/clientes/stats)
+SHOPIFY_ADMIN_TOKEN=shpat_admin_token_opcional
+
+# WhatsApp Business Cloud API (envío directo del pedido)
+WHATSAPP_TOKEN=
+WHATSAPP_PHONE_NUMBER_ID=
+WHATSAPP_TO=34657666741
 ```
 
-> **Importante**: Asegúrate de entrecomillar correctamente `GOOGLE_SHEETS_PRIVATE_KEY`
+> **Nota:** El token de Shopify va como variable **privada** (sin `NEXT_PUBLIC_`), nunca se expone al navegador.
 
 ### Paso 4: Deploy
 
