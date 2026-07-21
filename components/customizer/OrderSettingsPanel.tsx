@@ -32,7 +32,7 @@ export default function OrderSettingsPanel() {
   const { orderSettings, setOrderSettings } = useCustomizerStore();
 
   return (
-    <div className="glass rounded-lg p-6 space-y-6 h-fit lg:sticky lg:top-28 max-h-[calc(100vh-8rem)] overflow-y-auto custom-scrollbar">
+    <div className="glass rounded-lg p-6 space-y-6">
       <div className="flex items-center gap-2 mb-2">
         <Package className="text-neon-pink" size={22} />
         <h2 className="text-lg font-bold text-foreground">Ajustes del Pedido</h2>

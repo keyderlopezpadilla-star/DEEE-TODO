@@ -30,6 +30,7 @@ const orderSchema = z.object({
   finish: z.string().optional(),
   copies: z.number().min(1),
   notes: z.string().optional(),
+  paymentStatus: z.string().optional(),
   designImage: z.string().optional(), // Base64 data URL
 });
 
@@ -67,6 +68,7 @@ export async function POST(request: NextRequest) {
       finish: formData.get('finish') as string || '',
       copies: parseInt(formData.get('copies') as string) || 1,
       notes: formData.get('notes') as string || '',
+      paymentStatus: formData.get('paymentStatus') as string || '',
       designImage: formData.get('designImage') as string || '',
     };
 
@@ -96,8 +98,17 @@ export async function POST(request: NextRequest) {
       finish: sanitizeString(validationResult.data.finish || ''),
       copies: validationResult.data.copies,
       notes: sanitizeString(validationResult.data.notes || ''),
+      paymentStatus: sanitizeString(validationResult.data.paymentStatus || ''),
       designImage: validationResult.data.designImage || '',
     };
+
+    const isPendingPayment = data.paymentStatus === 'pendiente';
+    const paymentBanner = isPendingPayment
+      ? `<div style="background:#7a0033;border:1px solid #ff007a;border-radius:8px;padding:14px;margin-bottom:16px;text-align:center;">
+           <p style="margin:0;color:#fff;font-weight:bold;font-size:15px;">⏳ PEDIDO PENDIENTE DE PAGO</p>
+           <p style="margin:6px 0 0;color:#ffb3d1;font-size:12px;">No producir hasta confirmar el pago del cliente.</p>
+         </div>`
+      : '';
 
     // Collect uploaded file attachments
     const attachments: { filename: string; content: Buffer; contentType: string }[] = [];
@@ -154,6 +165,7 @@ export async function POST(request: NextRequest) {
           <h1 style="color: #ff007a; margin: 0; font-size: 24px;">🎨 Nuevo Pedido Personalizado</h1>
           <p style="color: #888; margin-top: 8px;">DEEE TODO - Personalizador</p>
         </div>
+        ${paymentBanner}
         
         <div style="background: rgba(0,240,255,0.1); border: 1px solid rgba(0,240,255,0.3); border-radius: 8px; padding: 16px; margin-bottom: 16px;">
           <h3 style="color: #00f0ff; margin: 0 0 12px 0;">👤 Datos del Cliente</h3>
@@ -193,7 +205,7 @@ export async function POST(request: NextRequest) {
       from: `"DEEE TODO Pedidos" <${process.env.SMTP_USER || 'pedidos@deeetodo.com'}>`,
       to: process.env.ORDER_EMAIL_TO || 'info@deeetodo.com',
       ...(data.customerEmail ? { replyTo: data.customerEmail } : {}),
-      subject: `🎨 Nuevo pedido personalizado - ${data.customerName} (${data.copies} copias, ${data.size})`,
+      subject: `${isPendingPayment ? '⏳ [PENDIENTE PAGO] ' : '🎨 '}Nuevo pedido - ${data.customerName} (${data.copies} copias, ${data.size})`,
       html: htmlBody,
       attachments: attachments.map((att) => ({
         filename: att.filename,
@@ -233,6 +245,7 @@ export async function POST(request: NextRequest) {
     // === Canal WHATSAPP (opcional: envía el archivo directamente a la copistería) ===
     if (waConfigured) {
       const waSummary = [
+        isPendingPayment ? '⏳ *PEDIDO PENDIENTE DE PAGO* (no producir hasta confirmar pago)' : '',
         '🎨 *NUEVO PEDIDO PERSONALIZADO — DEEE TODO*',
         `👤 ${data.customerName}`,
         data.customerPhone ? `📱 ${data.customerPhone}` : '',

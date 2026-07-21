@@ -9,7 +9,9 @@ import {
   CheckCircle2, 
   AlertCircle,
   Sparkles,
-  Loader2
+  Loader2,
+  CreditCard,
+  Lock
 } from 'lucide-react';
 import { useCustomizerStore } from '@/lib/stores/customizerStore';
 import { cn } from '@/lib/utils/cn';
@@ -25,6 +27,11 @@ import {
 } from '@/lib/data/copisteria';
 
 const WHATSAPP_NUMBER = '34657666741';
+
+// Enlace de pago (Stripe Payment Link / PayPal / producto de Shopify).
+// Si está configurado, el pago es OBLIGATORIO para confirmar el pedido.
+const PAYMENT_URL = process.env.NEXT_PUBLIC_PAYMENT_URL || '';
+const PAYMENT_REQUIRED = Boolean(PAYMENT_URL);
 
 export default function SubmitPanel() {
   const {
@@ -90,6 +97,14 @@ export default function SubmitPanel() {
     window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodedText}`, '_blank');
   };
 
+  /** Si el pago es obligatorio, lleva al cliente a la pasarela de pago. */
+  const goToPaymentIfRequired = () => {
+    if (PAYMENT_REQUIRED) {
+      // Pequeño margen para que se vea la pantalla de confirmación antes de redirigir.
+      setTimeout(() => window.location.assign(PAYMENT_URL), 1200);
+    }
+  };
+
   /** Construye el FormData del pedido con todos los datos y archivos. */
   const buildOrderFormData = (channel: 'email' | 'whatsapp') => {
     const formData = new FormData();
@@ -108,6 +123,7 @@ export default function SubmitPanel() {
     formData.append('finish', getFinishLabel(orderSettings.finish));
     formData.append('copies', orderSettings.copies.toString());
     formData.append('notes', orderSettings.notes || '');
+    formData.append('paymentStatus', PAYMENT_REQUIRED ? 'pendiente' : 'no_aplica');
     if (canvasDataUrl) formData.append('designImage', canvasDataUrl);
     uploadedFiles.forEach((file, index) => formData.append(`file_${index}`, file));
     return formData;
@@ -142,6 +158,7 @@ export default function SubmitPanel() {
       // Abrimos el chat de WhatsApp con el resumen del pedido.
       openWhatsAppChat(deliveredByServer);
       setSubmitSuccess(true);
+      goToPaymentIfRequired();
     } catch (error: unknown) {
       // Si el backend falla por completo, usamos el respaldo clásico para no bloquear al cliente.
       console.error('Error enviando por WhatsApp:', error);
@@ -149,6 +166,7 @@ export default function SubmitPanel() {
       downloadDesign();
       openWhatsAppChat(false);
       setSubmitSuccess(true);
+      goToPaymentIfRequired();
     } finally {
       setSubmitting(false);
     }
@@ -173,6 +191,7 @@ export default function SubmitPanel() {
       }
       setServerDelivered(true);
       setSubmitSuccess(true);
+      goToPaymentIfRequired();
     } catch (error: unknown) {
       console.error('Error sending order:', error);
       const errorMessage = error instanceof Error ? error.message : 'Error desconocido';
@@ -198,14 +217,37 @@ export default function SubmitPanel() {
         <div className="w-16 h-16 rounded-full bg-neon-green/20 flex items-center justify-center mx-auto">
           <CheckCircle2 className="text-neon-green" size={32} />
         </div>
-        <h3 className="text-xl font-bold text-foreground">¡Pedido enviado!</h3>
-        <p className="text-gray-400 text-sm">
-          {sendMethod === 'whatsapp'
-            ? serverDelivered
-              ? 'Tu diseño y archivos se han enviado directamente a la copistería. Se ha abierto WhatsApp para que puedas escribirnos; no necesitas adjuntar nada.'
-              : 'Se ha abierto WhatsApp con tu pedido. Adjunta la imagen descargada al mensaje.'
-            : 'Hemos recibido tu pedido, diseño y archivos. Te contactaremos pronto con el presupuesto.'}
-        </p>
+        <h3 className="text-xl font-bold text-foreground">
+          {PAYMENT_REQUIRED ? '¡Casi listo! Falta el pago' : '¡Pedido enviado!'}
+        </h3>
+
+        {PAYMENT_REQUIRED ? (
+          <>
+            <p className="text-gray-400 text-sm">
+              Hemos recibido tu diseño. Para <strong className="text-foreground">confirmar el pedido
+              y que empecemos a producirlo</strong>, completa el pago. Tu pedido queda en espera hasta
+              recibir el pago.
+            </p>
+            <a
+              href={PAYMENT_URL}
+              className="w-full flex items-center justify-center gap-2 px-6 py-4 rounded-lg font-bold text-base bg-neon-pink text-white hover:bg-neon-pink/90 shadow-lg shadow-neon-pink/50 transition-all animate-pulse-slow"
+            >
+              <CreditCard size={20} /> Pagar ahora y confirmar
+            </a>
+            <p className="text-xs text-gray-500">
+              Si no se abre la pasarela automáticamente, pulsa el botón. Pago seguro.
+            </p>
+          </>
+        ) : (
+          <p className="text-gray-400 text-sm">
+            {sendMethod === 'whatsapp'
+              ? serverDelivered
+                ? 'Tu diseño y archivos se han enviado directamente a la copistería. Se ha abierto WhatsApp para que puedas escribirnos; no necesitas adjuntar nada.'
+                : 'Se ha abierto WhatsApp con tu pedido. Adjunta la imagen descargada al mensaje.'
+              : 'Hemos recibido tu pedido, diseño y archivos. Te contactaremos pronto con el presupuesto.'}
+          </p>
+        )}
+
         <button
           onClick={() => {
             setSubmitSuccess(false);
@@ -335,6 +377,17 @@ export default function SubmitPanel() {
         </div>
       )}
 
+      {/* Aviso de pago obligatorio */}
+      {PAYMENT_REQUIRED && (
+        <div className="flex items-start gap-2 p-3 rounded-md bg-neon-pink/10 border border-neon-pink/30">
+          <Lock className="text-neon-pink mt-0.5 flex-shrink-0" size={16} />
+          <p className="text-xs text-gray-300">
+            Para confirmar el pedido se requiere el <strong className="text-neon-pink">pago</strong>.
+            Al enviar, te llevaremos a la pasarela de pago segura. Sin pago, el pedido no se produce.
+          </p>
+        </div>
+      )}
+
       {/* Error Message */}
       {submitError && (
         <div className="flex items-start gap-2 p-3 rounded-md bg-red-500/10 border border-red-500/30">
@@ -360,6 +413,11 @@ export default function SubmitPanel() {
             <Loader2 className="animate-spin" size={20} />
             Enviando pedido...
           </>
+        ) : PAYMENT_REQUIRED ? (
+          <>
+            <CreditCard size={20} />
+            Pagar y enviar pedido
+          </>
         ) : (
           <>
             <Send size={20} />
@@ -367,6 +425,12 @@ export default function SubmitPanel() {
           </>
         )}
       </button>
+
+      {!canvasDataUrl && (
+        <p className="text-xs text-gray-500 text-center">
+          Añade o sube algo al lienzo para poder enviar tu pedido.
+        </p>
+      )}
     </div>
   );
 }
